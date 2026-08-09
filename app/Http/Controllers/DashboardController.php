@@ -1,0 +1,7 @@
+<?php
+namespace App\Http\Controllers;
+use App\Models\Incidencia;
+use App\Models\Pago;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+class DashboardController extends Controller { public function __invoke(Request $r){$q=Incidencia::query();if($r->user()->role->nombre!=='superadministrador')$q->where('comunidad_id',$r->user()->comunidad_id);$total=(clone$q)->count();$resolved=(clone$q)->whereIn('estado_actual',['resuelto','cerrado'])->count();$avg=(clone$q)->whereNotNull('fecha_resolucion')->selectRaw('AVG(TIMESTAMPDIFF(HOUR, fecha_creacion, fecha_resolucion)) promedio')->value('promedio');if(DB::connection()->getDriverName()==='sqlite')$avg=(clone$q)->whereNotNull('fecha_resolucion')->selectRaw('AVG((julianday(fecha_resolucion)-julianday(fecha_creacion))*24) promedio')->value('promedio');$payments=Pago::when($r->user()->role->nombre!=='superadministrador',fn($x)=>$x->where('comunidad_id',$r->user()->comunidad_id));return ['total'=>$total,'abiertas'=>$total-$resolved,'resueltas'=>$resolved,'tiempo_promedio_horas'=>round((float)$avg,1),'por_estado'=>(clone$q)->select('estado_actual',DB::raw('count(*) total'))->groupBy('estado_actual')->get(),'por_prioridad'=>(clone$q)->select('prioridad',DB::raw('count(*) total'))->groupBy('prioridad')->get(),'monto_pagado'=>(clone$payments)->where('estado_pago','pagado')->sum('monto'),'monto_pendiente'=>(clone$payments)->where('estado_pago','pendiente')->sum('monto')];} }

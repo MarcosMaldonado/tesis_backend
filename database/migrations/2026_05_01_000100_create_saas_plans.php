@@ -1,0 +1,5 @@
+<?php
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+return new class extends Migration { public function up():void { Schema::create('planes',function(Blueprint $t){$t->id('id_plan');$t->string('nombre')->unique();$t->text('descripcion')->nullable();$t->decimal('precio_mensual',14,2);$t->unsignedInteger('limite_comunidades')->default(1);$t->unsignedInteger('limite_usuarios')->default(100);$t->boolean('activo')->default(true);$t->timestamps();}); Schema::create('suscripciones',function(Blueprint $t){$t->id('id_suscripcion');$t->foreignId('comunidad_id')->constrained('comunidades','id_comunidad')->cascadeOnDelete();$t->foreignId('plan_id')->constrained('planes','id_plan');$t->date('fecha_inicio');$t->date('fecha_fin')->nullable();$t->enum('estado',['prueba','activa','suspendida','cancelada'])->default('prueba');$t->timestamps();}); } public function down():void {Schema::dropIfExists('suscripciones');Schema::dropIfExists('planes');} };

@@ -1,0 +1,5 @@
+<?php
+namespace App\Http\Controllers;
+use App\Models\Proveedor;
+use Illuminate\Http\Request;
+class ProveedorController extends Controller { public function index(){return Proveedor::withCount('incidencias')->paginate(50);} public function show(Proveedor $proveedor){return $proveedor->loadCount('incidencias');} public function store(Request $r){return response()->json(Proveedor::create($r->validate(['nombre_completo'=>'required','nif_ruc'=>'required|unique:proveedores,nif_ruc','especialidad'=>'required','direccion'=>'nullable','telefono'=>'nullable','email'=>'nullable|email','cuenta_bancaria'=>'nullable'])),201);} public function update(Request $r,Proveedor $proveedor){$proveedor->update($r->validate(['nombre_completo'=>'sometimes','especialidad'=>'sometimes','direccion'=>'nullable','telefono'=>'nullable','email'=>'nullable|email','calificacion_promedio'=>'nullable|numeric|min:0|max:5','cuenta_bancaria'=>'nullable']));return $proveedor;} public function destroy(Proveedor $proveedor){$proveedor->delete();return response()->noContent();} }
