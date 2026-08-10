@@ -1,4 +1,4 @@
-# IncidenClic PY — Backend e infraestructura
+# Gestión de Incidencias — Backend e infraestructura
 
 API REST en Laravel 12 para la gestión de incidencias de comunidades residenciales. Incluye Sanctum, roles, auditoría, proveedores, adjuntos S3, reportes PDF, pagos AdamsPay y una infraestructura Docker reproducible.
 
@@ -21,10 +21,10 @@ docker compose ps
 
 Usuarios demo (contraseña `Demo2026!`):
 
-- `super@incidenclic.test`
-- `admin@incidenclic.test`
-- `vecino@incidenclic.test`
-- `proveedor@incidenclic.test`
+- `super@gestionincidencias.test`
+- `admin@gestionincidencias.test`
+- `vecino@gestionincidencias.test`
+- `proveedor@gestionincidencias.test`
 
 ## Validación
 
