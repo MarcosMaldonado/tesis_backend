@@ -1,7 +1,12 @@
 <?php
 
 return [
+    'sendgrid' => [
+        'enabled' => (bool) env('SENDGRID_ENABLED', false),
+        'api_key' => env('SENDGRID_API_KEY'),
+    ],
     'adamspay' => [
+        'live_enabled' => (bool) env('ADAMSPAY_LIVE_ENABLED', false),
         'base_url' => env('ADAMSPAY_BASE_URL', 'https://staging.adamspay.com/api/v1'),
         'api_key' => env('ADAMSPAY_API_KEY'),
         'webhook_secret' => env('ADAMSPAY_WEBHOOK_SECRET'),

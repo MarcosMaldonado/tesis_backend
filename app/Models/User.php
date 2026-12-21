@@ -13,9 +13,10 @@ class User extends Authenticatable
 
     protected $table = 'usuarios';
     protected $primaryKey = 'id_usuario';
-    protected $fillable = ['nombre','email','password_hash','telefono','rol_id','comunidad_id','proveedor_id','activo'];
-    protected $hidden = ['password_hash','remember_token'];
-    protected $casts = ['password_hash' => 'hashed', 'activo' => 'boolean'];
+    protected $attributes = ['activo' => true];
+    protected $fillable = ['nombre','email','password_hash','telefono','rol_id','comunidad_id','proveedor_id','activo','departamento','debe_cambiar_password','credencial_version','email_verified_at'];
+    protected $hidden = ['password_hash','remember_token','credencial_version'];
+    protected $casts = ['password_hash' => 'hashed', 'activo' => 'boolean', 'debe_cambiar_password' => 'boolean','email_verified_at'=>'datetime'];
 
     public function getAuthPassword(): string { return $this->password_hash; }
     public function role() { return $this->belongsTo(Role::class, 'rol_id', 'id_rol'); }

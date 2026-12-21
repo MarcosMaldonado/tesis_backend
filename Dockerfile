@@ -14,6 +14,7 @@ RUN apk add --no-cache icu-dev libzip-dev libpng-dev freetype-dev libjpeg-turbo-
 WORKDIR /var/www/html
 COPY --from=vendor /app/vendor ./vendor
 COPY . .
+COPY docker/uploads.ini /usr/local/etc/php/conf.d/zzz-uploads.ini
 RUN chown -R www-data:www-data storage bootstrap/cache
 COPY docker/entrypoint.sh /usr/local/bin/incidenclic-entrypoint
 RUN chmod +x /usr/local/bin/incidenclic-entrypoint

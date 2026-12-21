@@ -27,9 +27,12 @@ services:
     ports: ["1025:1025", "8025:8025"]
   api:
     build: .
-    env_file: ./.env.docker
+    env_file:
+      - path: ./.env.docker
+      - path: ./.env.sendgrid.local
+        required: false
     environment: {RUN_MIGRATIONS: "true"}
-    volumes: ["./:/var/www/html", "backend_vendor:/var/www/html/vendor"]
+    volumes: ["./:/var/www/html", "backend_vendor:/var/www/html/vendor", "./docker/uploads.ini:/usr/local/etc/php/conf.d/zzz-uploads.ini:ro"]
     depends_on: {mysql: {condition: service_healthy}, redis: {condition: service_healthy}}
     restart: unless-stopped
   nginx:
@@ -41,14 +44,20 @@ services:
   worker:
     build: .
     command: php artisan queue:work --tries=3 --timeout=90
-    env_file: ./.env.docker
+    env_file:
+      - path: ./.env.docker
+      - path: ./.env.sendgrid.local
+        required: false
     volumes: ["./:/var/www/html", "backend_vendor:/var/www/html/vendor"]
     depends_on: {mysql: {condition: service_healthy}, redis: {condition: service_healthy}}
     restart: unless-stopped
   scheduler:
     build: .
     command: php artisan schedule:work
-    env_file: ./.env.docker
+    env_file:
+      - path: ./.env.docker
+      - path: ./.env.sendgrid.local
+        required: false
     volumes: ["./:/var/www/html", "backend_vendor:/var/www/html/vendor"]
     depends_on: {mysql: {condition: service_healthy}, redis: {condition: service_healthy}}
     restart: unless-stopped
