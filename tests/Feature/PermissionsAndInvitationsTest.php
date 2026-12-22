@@ -105,6 +105,39 @@ class PermissionsAndInvitationsTest extends TestCase
         $this->assertStringContainsString('/registro#codigo=',$delivery->contenido['url']);
     }
 
+    public function test_code_only_invitation_keeps_membership_and_email_binding_without_sending_mail(): void
+    {
+        $before = EnvioCorreo::count();
+        $invite = $this->invitation(['email'=>'destino@example.test','entrega'=>'codigo','dias'=>5]);
+        $this->assertSame('codigo', $invite['entrega']);
+        $this->assertSame('sin_envio', $invite['correo']);
+        $this->assertSame($before, EnvioCorreo::count());
+        Queue::assertNothingPushed();
+        $this->postJson('/api/invitaciones/validar',['codigo'=>$invite['codigo']])->assertOk()
+            ->assertJsonPath('departamento','3B')->assertJsonPath('email','destino@example.test');
+        $this->postJson('/api/auth/register',$this->registration($invite['codigo']))->assertUnprocessable();
+        $this->postJson('/api/auth/register',$this->registration($invite['codigo'],['email'=>'destino@example.test']))
+            ->assertCreated()->assertJsonPath('user.comunidad_id',$this->admin->comunidad_id)
+            ->assertJsonPath('user.departamento','3B');
+        $this->assertStringNotContainsString($invite['codigo'],json_encode(BitacoraAuditoria::all()));
+    }
+
+    public function test_link_delivery_does_not_send_mail_and_email_delivery_requires_a_recipient(): void
+    {
+        $before = EnvioCorreo::count();
+        $invite = $this->invitation(['entrega'=>'enlace']);
+        $this->assertSame('enlace', $invite['entrega']);
+        $this->assertStringContainsString('/registro#codigo='.$invite['codigo'],$invite['url']);
+        $this->assertSame($before, EnvioCorreo::count());
+        Queue::assertNothingPushed();
+        $this->postJson('/api/invitaciones',['entrega'=>'correo'])->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->postJson('/api/invitaciones',['entrega'=>'invalid'])->assertUnprocessable()->assertJsonValidationErrors('entrega');
+        $sent = $this->invitation(['entrega'=>'correo','email'=>'destino@example.test']);
+        $this->assertSame('encolado',$sent['correo']);
+        $this->assertSame($before+1, EnvioCorreo::count());
+        Queue::assertPushed(SendEmail::class,1);
+    }
+
     public function test_expired_revoked_or_inactive_community_invitation_cannot_register(): void
     {
         foreach (['expired','revoked','inactive'] as $case) {

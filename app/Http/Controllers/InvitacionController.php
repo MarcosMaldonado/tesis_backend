@@ -29,8 +29,9 @@ class InvitacionController extends Controller
     public function store(Request $request, AuditService $audit, EmailService $emails)
     {
         $data = $request->validate([
-            'email' => 'nullable|email|max:255', 'departamento' => 'nullable|string|max:80',
+            'email' => 'required_if:entrega,correo|nullable|email|max:255', 'departamento' => 'nullable|string|max:80',
             'comunidad_id' => 'nullable|integer', 'dias' => 'nullable|integer|min:1|max:30',
+            'entrega' => 'sometimes|required|in:codigo,enlace,correo',
         ]);
         $community = AccessScope::community($request->user(), $data['comunidad_id'] ?? $request->user()->comunidad_id, true);
         return DB::transaction(function () use ($request, $data, $community, $audit, $emails) {
@@ -45,7 +46,8 @@ class InvitacionController extends Controller
             ]);
             // Fragment avoids including the invitation code in access logs and referrers.
             $url = rtrim(config('app.frontend_url'), '/').'/registro#codigo='.$code;
-            if ($invitation->email) {
+            $delivery = $data['entrega'] ?? ($invitation->email ? 'correo' : 'enlace');
+            if ($delivery === 'correo') {
                 $emails->queue($invitation->email, 'Invitación a '.$community->nombre, [
                     'titulo' => 'Te invitaron a tu comunidad',
                     'mensaje' => 'Creá tu cuenta de vecino en '.$community->nombre
@@ -58,7 +60,8 @@ class InvitacionController extends Controller
                 'comunidad_id' => $community->id_comunidad, 'departamento' => $invitation->departamento,
             ]);
             return response()->json(['invitacion' => $invitation, 'codigo' => $code, 'url' => $url,
-                'correo' => $invitation->email ? 'encolado' : 'sin_destinatario'],201);
+                'entrega' => $delivery,
+                'correo' => $delivery === 'correo' ? 'encolado' : 'sin_envio'],201);
         });
     }
 
