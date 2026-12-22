@@ -72,6 +72,8 @@ class UsuarioController extends Controller
     {
         $data = $this->data($request);
         return DB::transaction(function () use ($data,$request,$audit,$emails) {
+            \App\Models\Comunidad::whereKey($data['comunidad_id'])->lockForUpdate()->firstOrFail();
+            \App\Services\SubscriptionService::assertCanCreate($data['comunidad_id']);
             $user = User::create($data);
             $audit->record($request,'crear','usuario',$user->id_usuario,null,$user->toArray());
             $mail = $this->sendAccess($request,$user,$emails);

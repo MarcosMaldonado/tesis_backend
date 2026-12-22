@@ -12,7 +12,7 @@ class AuditoriaController extends Controller
 {
     public function index(Request $request)
     {
-        $entities = ['usuario','invitacion','incidencia','pago','proveedor','comunidad'];
+        $entities = ['usuario','invitacion','incidencia','pago','proveedor','comunidad','suscripcion','unidad'];
         $filters = $request->validate([
             'entidad'=>['nullable',Rule::in($entities)], 'desde'=>'nullable|date_format:Y-m-d',
             'hasta'=>['nullable','date_format:Y-m-d',...($request->filled('desde') ? ['after_or_equal:desde'] : [])],'page'=>'nullable|integer|min:1',
@@ -26,7 +26,7 @@ class AuditoriaController extends Controller
         $page = $query->orderByDesc('id_bitacora')->paginate(20);
         $lookups = [];
         foreach (['rol_id'=>['roles','id_rol','nombre'],'comunidad_id'=>['comunidades','id_comunidad','nombre'],
-            'proveedor_id'=>['proveedores','id_proveedor','nombre_completo']] as $key=>[$table,$primary,$name]) {
+            'proveedor_id'=>['proveedores','id_proveedor','nombre_completo'],'plan_id'=>['planes','id_plan','nombre']] as $key=>[$table,$primary,$name]) {
             $ids = $page->getCollection()->flatMap(fn ($entry)=>[
                 $entry->datos_anteriores[$key] ?? null,$entry->datos_nuevos[$key] ?? null,
             ])->filter(fn ($value)=>is_scalar($value) && is_numeric($value))->unique();
@@ -37,7 +37,9 @@ class AuditoriaController extends Controller
             $after = $entry->datos_nuevos ?? [];
             $changes = [];
             foreach (['activo'=>'Cuenta activa','rol_id'=>'Perfil','comunidad_id'=>'Edificio','departamento'=>'Unidad',
-                'estado_actual'=>'Estado de incidencia','proveedor_id'=>'Proveedor asignado','estado_pago'=>'Estado de pago'] as $key=>$label) {
+                'estado_actual'=>'Estado de incidencia','proveedor_id'=>'Proveedor asignado','estado_pago'=>'Estado de pago',
+                'plan_id'=>'Plan SaaS','estado'=>'Estado de suscripción','fecha_fin'=>'Vencimiento de suscripción',
+                'precio_mensual'=>'Tarifa mensual','moneda'=>'Moneda','activa'=>'Unidad activa'] as $key=>$label) {
                 if (array_key_exists($key,$after) && ($before[$key] ?? null) !== $after[$key]) {
                     $format = fn ($value)=>$value !== null && isset($lookups[$key][$value]) ? $lookups[$key][$value].' (#'.$value.')' : $value;
                     $changes[] = ['campo'=>$label,'anterior'=>$format($before[$key] ?? null),'nuevo'=>$format($after[$key])];

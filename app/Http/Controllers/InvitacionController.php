@@ -34,6 +34,8 @@ class InvitacionController extends Controller
         ]);
         $community = AccessScope::community($request->user(), $data['comunidad_id'] ?? $request->user()->comunidad_id, true);
         return DB::transaction(function () use ($request, $data, $community, $audit, $emails) {
+            \App\Models\Comunidad::whereKey($community->id_comunidad)->lockForUpdate()->firstOrFail();
+            \App\Services\SubscriptionService::assertCanCreate($community->id_comunidad);
             $code = Str::random(40);
             $invitation = Invitacion::create([
                 'creador_id' => $request->user()->id_usuario, 'comunidad_id' => $community->id_comunidad,

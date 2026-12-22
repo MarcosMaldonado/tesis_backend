@@ -1,5 +1,18 @@
 <?php
 namespace App\Http\Controllers;
 use App\Models\Plan;
+use App\Services\{AccessScope,SubscriptionService};
 use Illuminate\Http\Request;
-class PlanController extends Controller { public function index(){return Plan::withCount('suscripciones')->get();} public function show(Plan $plan){return $plan->load('suscripciones.comunidad');} public function store(Request $r){return response()->json(Plan::create($this->data($r)),201);} public function update(Request $r,Plan $plan){$plan->update($this->data($r,true));return $plan;} public function destroy(Plan $plan){$plan->update(['activo'=>false]);return response()->noContent();} private function data(Request $r,bool $partial=false){$sometimes=$partial?'sometimes|':'';return $r->validate(['nombre'=>$sometimes.'required|string|max:80','descripcion'=>'nullable|string','precio_mensual'=>$sometimes.'required|numeric|min:0','limite_comunidades'=>$sometimes.'required|integer|min:1','limite_usuarios'=>$sometimes.'required|integer|min:1','activo'=>'sometimes|boolean']);} }
+class PlanController extends Controller {
+    public function index(Request $request){
+        $isSuper=AccessScope::isSuper($request->user());
+        $query=Plan::where('catalogo_fijo',true)->where('activo',true)->orderBy('precio_mensual');
+        if($isSuper)$query->withCount(['suscripciones as comunidades_contratadas'=>fn($q)=>$q->whereNotNull('gestion_comunidad_id')
+            ->where('estado','activa')->whereDate('fecha_fin','>',SubscriptionService::today()->format('Y-m-d'))]);
+        return $query->get()->map(function($plan)use($isSuper){
+            $data=SubscriptionService::plan($plan);
+            if($isSuper)$data['comunidades_contratadas']=(int)$plan->comunidades_contratadas;
+            return $data;
+        });
+    }
+}

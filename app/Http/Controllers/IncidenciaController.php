@@ -50,6 +50,8 @@ class IncidenciaController extends Controller
         $paths = [];
         try {
             $incident = DB::transaction(function () use ($r,$data,$community,&$paths) {
+                \App\Models\Comunidad::whereKey($community->id_comunidad)->lockForUpdate()->firstOrFail();
+                \App\Services\SubscriptionService::assertCanCreate($community->id_comunidad);
                 $incident = Incidencia::create([
                     'titulo' => $data['titulo'], 'descripcion' => $data['descripcion'], 'prioridad' => $data['prioridad'],
                     'vecino_id' => $r->user()->id_usuario, 'comunidad_id' => $community->id_comunidad, 'estado_actual' => 'pendiente',

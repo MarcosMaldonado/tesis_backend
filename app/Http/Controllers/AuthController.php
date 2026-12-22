@@ -51,6 +51,8 @@ class AuthController extends Controller
             if ($invitation->email && $invitation->email !== $data['email']) {
                 throw ValidationException::withMessages(['email' => 'Usá el correo al que se envió esta invitación.']);
             }
+            \App\Models\Comunidad::whereKey($invitation->comunidad_id)->lockForUpdate()->firstOrFail();
+            \App\Services\SubscriptionService::assertCanCreate($invitation->comunidad_id);
             $user = User::create([
                 'nombre' => $data['nombre'], 'email' => $data['email'], 'password_hash' => $data['password'],
                 'telefono' => $data['telefono'] ?? null,

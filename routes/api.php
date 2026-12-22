@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\AccountRecoveryController;
 use App\Http\Controllers\ManualPaymentController;
+use App\Http\Controllers\{SuscripcionController,UnidadComunidadController};
 
 Route::post('auth/login',[AuthController::class,'login'])->middleware('throttle:10,1');
 Route::post('auth/register',[AuthController::class,'register'])->middleware('throttle:5,1');
@@ -42,7 +43,16 @@ Route::middleware(['auth:sanctum','active'])->group(function () {
         Route::get('reportes/resumen',[ReporteController::class,'resumen']);
         Route::get('auditoria',[AuditoriaController::class,'index']);
     });
-    Route::apiResource('planes',PlanController::class)->parameters(['planes'=>'plan'])->middleware('role:superadministrador');
+    Route::middleware('role:administrador,superadministrador')->group(function () {
+        Route::get('planes',[PlanController::class,'index']);
+        Route::get('suscripciones',[SuscripcionController::class,'index'])->middleware('role:superadministrador');
+        Route::get('comunidades/{comunidad}/suscripcion',[SuscripcionController::class,'show']);
+        Route::post('comunidades/{comunidad}/suscripcion',[SuscripcionController::class,'update']);
+        Route::get('comunidades/{comunidad}/suscripcion/historial',[SuscripcionController::class,'history']);
+        Route::get('comunidades/{comunidad}/unidades',[UnidadComunidadController::class,'index']);
+        Route::post('comunidades/{comunidad}/unidades',[UnidadComunidadController::class,'store']);
+        Route::patch('comunidades/{comunidad}/unidades/{unidad}',[UnidadComunidadController::class,'update']);
+    });
     Route::get('pagos',[PagoController::class,'index']);
     Route::get('presupuestos',[ManualPaymentController::class,'index']);
     Route::post('presupuestos',[ManualPaymentController::class,'store'])->middleware('role:administrador,superadministrador');

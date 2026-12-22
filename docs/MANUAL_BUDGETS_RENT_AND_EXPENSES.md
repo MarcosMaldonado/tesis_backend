@@ -56,4 +56,4 @@ Son tres conceptos distintos: presupuesto de una incidencia, alquiler/expensas d
 
 Pruebas en bases aisladas: selección de responsable, membresía, duplicados mensuales, imágenes privadas, rechazo/nueva presentación, verificación idempotente, validación de archivos y fechas, rollback de evidencia/auditoría, bloqueo del bypass demo y preservación de pagos históricos.
 
-Planes SaaS siguen siendo un trabajo separado: las versiones disponibles de la tesis de Gestión de Incidencias solo consignan el rango USD 15–50 y dejan las tarifas detalladas por confirmar. No se importan tarifas de otro proyecto ni se convierten divisas sin una definición expresa.
+Planes SaaS son un concepto separado. El responsable ya confirmó Básico USD 15/hasta 20 unidades, Profesional USD 30/hasta 50 y Empresarial USD 50/51+ sin máximo definido. Las pantallas y el ciclo administrativo local están documentados en SAAS_PLANS_AND_SUBSCRIPTIONS.md; sus tarifas no modifican alquileres, expensas ni presupuestos.

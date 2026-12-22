@@ -62,3 +62,13 @@ Login incluye **Olvidé mi contraseña**. La recuperación usa enlace de un solo
 ## Presupuestos y mensualidades
 
 El menú **Presupuestos** reemplaza Pagos: **Registrar pago** adjunta una imagen privada del comprobante y deja la operación por verificar. La administración puede asignar el pago a un vecino y revisar/confirmar o rechazar el comprobante. **Alquiler y expensas** registra cargos por vecino, tipo y mes sin duplicarlos; el vecino dispone de **Mis mensualidades**. Los importes se ingresan expresamente y no se generan cobros ni transferencias automáticas. Consultá [alcance y controles](docs/MANUAL_BUDGETS_RENT_AND_EXPENSES.md).
+
+## Próximos pasos
+
+Se continúa local por decisión del responsable. La [lista actualizada de pendientes](docs/PENDING_WORK.md) distingue desarrollo funcional, ampliaciones por definir y publicación/integraciones externas en pausa. Alquiler y expensas siempre exige vecino responsable desde la API.
+
+## Planes y suscripción SaaS
+
+**Planes SaaS** del superadministrador y **Mi suscripción** del administrador gestionan los tres planes fijos: Básico USD 15/hasta 20 unidades, Profesional USD 30/hasta 50 y Empresarial USD 50/51+ sin máximo definido. Incluyen comunidades suscriptas, contratante, cambios, vencimientos, renovación manual e historial. El catálogo de unidades permite consultar capacidad utilizada/disponible; la API controla límites y nuevas altas con suscripción vencida. La demo no procesa cobros ni renueva automáticamente. Consultá [reglas, permisos y compatibilidad](docs/SAAS_PLANS_AND_SUBSCRIPTIONS.md).
+
+El listado **Comunidades** también muestra el plan mensual, importe/moneda y estado de cada suscripción. Arasy recibió Básico USD 15/mes por petición expresa del responsable para la demo, sin cobro; no es una asignación automática para futuros edificios ni instalaciones.
