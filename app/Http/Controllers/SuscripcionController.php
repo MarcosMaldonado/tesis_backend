@@ -22,7 +22,9 @@ class SuscripcionController extends Controller {
     }
     public function show(Request $r,Comunidad $comunidad) {
         AccessScope::community($r->user(),$comunidad->id_comunidad);$s=SaaS::current($comunidad->id_comunidad);
-        return ['comunidad'=>$comunidad->only(['id_comunidad','nombre','activa']),'suscripcion'=>$s?SaaS::view($s):null,
+        $gateway=app(\App\Services\AdamsPaySandbox::class);$payment=$gateway->configuration();
+        if($s && $payment['listo'])$payment['cotizacion']=$gateway->quote($s);
+        return ['comunidad'=>$comunidad->only(['id_comunidad','nombre','activa']),'suscripcion'=>$s?SaaS::view($s):null,'pago_renovacion'=>$payment,
             'uso'=>SaaS::usage($comunidad->id_comunidad,$s?->plan),'modo_demo'=>$s===null];
     }
     public function history(Request $r,Comunidad $comunidad) {
@@ -33,6 +35,7 @@ class SuscripcionController extends Controller {
         AccessScope::community($r->user(),$comunidad->id_comunidad,true);
         $data=$r->validate(['accion'=>['required',Rule::in(['contratar','cambiar_plan','renovar','cancelar','suspender','reactivar'])],
             'plan_id'=>'nullable|integer','version'=>'present|nullable|integer|min:1','solicitud_id'=>'required|uuid','confirmar'=>'required|accepted']);
+        abort_if($data['accion']==='renovar' && config('services.adamspay.sandbox.enabled'),422,'La renovación se confirma mediante AdamsPay de pruebas; usá Crear pago de renovación.');
         if(in_array($data['accion'],['suspender','reactivar'],true))abort_unless(AccessScope::isSuper($r->user()),403);
         $fingerprint=hash('sha256',json_encode([$data['accion'],(int)($data['plan_id']??0),$data['version']]));
         return DB::transaction(function()use($r,$comunidad,$data,$fingerprint,$audit){

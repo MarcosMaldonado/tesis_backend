@@ -58,6 +58,10 @@ class AccessScope
         if ($user->role?->nombre === 'administrador' && $user->comunidad_id) {
             return $query->where('comunidad_id', $user->comunidad_id);
         }
+        if ($user->role?->nombre === 'vecino') {
+            // Being the historical payer does not grant access to confidential repair budgets.
+            return $query->where('usuario_id', $user->id_usuario)->whereIn('tipo', ['alquiler', 'expensa']);
+        }
         return $query->where('usuario_id', $user->id_usuario);
     }
 }

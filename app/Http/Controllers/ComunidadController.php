@@ -36,6 +36,7 @@ class ComunidadController extends Controller
         return [...$data,'plan_mensual'=>$subscription ? [
             'id_plan'=>$subscription->plan_id,'nombre'=>$subscription->plan->nombre,
             'precio_mensual'=>$subscription->precio_acordado,'moneda'=>$subscription->moneda,
+            'referencia_pyg'=>$subscription->moneda==='USD'?\App\Services\SaasPriceReference::forUsd($subscription->precio_acordado):null,
             'estado'=>SubscriptionService::status($subscription),'fecha_fin'=>$subscription->fecha_fin?->format('Y-m-d'),
         ] : null];
     }

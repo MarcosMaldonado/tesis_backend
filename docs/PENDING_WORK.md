@@ -8,6 +8,10 @@ Acceso por rol/edificio, invitaciones, altas directas, contraseñas temporales, 
 
 En alquiler/expensas el vecino es siempre el pagador. El retiro visual de la casilla redundante es un ajuste local pendiente de un commit independiente del módulo SaaS. Presupuestos mantiene la elección de responsable. La API exige vecino habilitado del edificio para los cargos mensuales.
 
+Privacidad solicitada posteriormente: el perfil vecino no incluye Presupuestos y tampoco puede acceder por URL/API, aunque sea el pagador asignado. Detalles, comprobantes, pagos legacy/demo, monto presupuestado en incidencias y totales del tablero respetan esa restricción. Mis mensualidades conserva únicamente sus alquileres/expensas y comprobantes; no se borraron presupuestos ni se alteraron sus responsables.
+
+Regresión posterior a esta restricción: 109 pruebas y 864 aserciones en SQLite/MySQL aislado, 3 pruebas frontend del retorno, lint y build correctos. Las pruebas del vecino cubren presupuestos asignados, imágenes, confirmación demo, montos en incidencias y exclusión del tablero; el circuito de comprobantes de sus mensualidades sigue probado. No se ejecutan proveedores reales durante la regresión.
+
 ## Orden de trabajo recomendado en local
 
 1. **Cotización y aprobación previa del gasto.** Propuesta del proveedor, aprobación/rechazo con responsable y motivo, versionado de cambios de monto y condiciones para emitir una orden. Verificar un comprobante no equivale a autorizar previamente el gasto.
@@ -39,6 +43,10 @@ En alquiler/expensas el vecino es siempre el pagador. El retiro visual de la cas
 - **Alojamiento externo:** Vercel/Supabase disponibles; Railway no contratado. No es requisito para seguir trabajando local.
 - **Demo desde casa:** evaluar Cloudflare Tunnel antes de abrir puertos. Permite conexión saliente sin IP pública, pero sigue publicando una aplicación y exige preparación de seguridad. La PC, Docker e Internet deben permanecer activos. No se creó túnel ni se cambió DNS/router/firewall.
 - **AdamsPay real:** homologación, credenciales de pruebas, autenticidad/idempotencia de eventos y conciliación, comercio receptor y liquidación al proveedor. Continúa bloqueado; guardar datos bancarios o un comprobante no transfiere fondos.
+
+### Prueba integral: AdamsPay de pruebas para renovación SaaS
+
+El 22/12/2026 se completó la prueba autorizada de Básico Arasy: una deuda PYG 97.500, Simulador, transacción 4408093008616 **Cobrada** observada en el panel administrativo de AdamsPay. Retorno local real configurado y verificado con `doc_id`; consulta autenticada del servidor confirmó `paid/success`. Arasy pasó de 22/01/2027 a 22/02/2027, versión 2; repetir la conciliación dejó un solo movimiento y auditoría. El intento USD se conserva cerrado tras verificar deuda inexistente. Se corrigieron `x-if-exists:false` rechazado por staging, parámetro de retorno e importes exactos de seis decimales. El rechazo de encabezado no prueba falta de soporte USD; se mantiene PYG por decisión del responsable, a 6500 PYG/USD. Faltan webhook HTTPS público y validación de identidad/ambiente para automatizar; producción, tarjetas guardadas, renovación automática y demás servicios no están habilitados. Claves en archivo privado; rotarlas por exposición anterior. Regresión: 107 pruebas/818 aserciones SQLite y MySQL aislado secuencial, 3 pruebas frontend de retorno, lint/build correctos. Ver `ADAMSPAY_SAAS_SANDBOX.md` para alcance y evidencia.
 
 Hostinger registra `incidentclicpy.info`; Cloudflare administra DNS. Un registro A puede apuntar a una IP pública enrutable, pero no configura el router ni HTTPS y puede requerir DNS dinámico. Toda publicación o apertura de puertos se decide y autoriza por separado.
 

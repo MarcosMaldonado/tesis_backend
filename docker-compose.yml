@@ -31,6 +31,8 @@ services:
       - path: ./.env.docker
       - path: ./.env.sendgrid.local
         required: false
+      - path: ./.env.adamspay.local
+        required: false
     environment: {RUN_MIGRATIONS: "true"}
     volumes: ["./:/var/www/html", "backend_vendor:/var/www/html/vendor", "./docker/uploads.ini:/usr/local/etc/php/conf.d/zzz-uploads.ini:ro"]
     depends_on: {mysql: {condition: service_healthy}, redis: {condition: service_healthy}}
@@ -48,6 +50,8 @@ services:
       - path: ./.env.docker
       - path: ./.env.sendgrid.local
         required: false
+      - path: ./.env.adamspay.local
+        required: false
     volumes: ["./:/var/www/html", "backend_vendor:/var/www/html/vendor"]
     depends_on: {mysql: {condition: service_healthy}, redis: {condition: service_healthy}}
     restart: unless-stopped
@@ -57,6 +61,8 @@ services:
     env_file:
       - path: ./.env.docker
       - path: ./.env.sendgrid.local
+        required: false
+      - path: ./.env.adamspay.local
         required: false
     volumes: ["./:/var/www/html", "backend_vendor:/var/www/html/vendor"]
     depends_on: {mysql: {condition: service_healthy}, redis: {condition: service_healthy}}

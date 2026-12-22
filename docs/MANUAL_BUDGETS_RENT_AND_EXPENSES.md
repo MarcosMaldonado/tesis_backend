@@ -12,6 +12,7 @@ Son tres conceptos distintos: presupuesto de una incidencia, alquiler/expensas d
 - Casilla **El pago será realizado por el vecino**. Si se marca, debe seleccionarse un vecino activo del mismo edificio; si no, la administración es responsable del registro.
 - El responsable puede cambiarse únicamente mientras el presupuesto esté pendiente y no exista ningún comprobante. No se traslada una evidencia entre pagadores después de presentada.
 - Vecinos no crean deudas ni se asignan cargos ajenos desde los nuevos endpoints.
+- Por decisión posterior del responsable, el vecino **no ve Presupuestos**, ni siquiera los asignados a su cuenta. No se expone el listado, detalle, comprobantes, importe presupuestado de incidencias, checkout demo ni registro/confirmación de esos pagos. Se conserva el responsable y todo el historial; no se convierten presupuestos en alquileres ni se borran cargos. El vecino solo consulta y presenta comprobantes de sus propios alquileres/expensas desde Mis mensualidades. Administración y proveedor conservan su alcance anterior.
 - GET `/api/presupuestos`, POST `/api/presupuestos`, PATCH `/api/presupuestos/{pago}/responsable`.
 
 ## Alquiler y expensas
@@ -46,6 +47,7 @@ Son tres conceptos distintos: presupuesto de una incidencia, alquiler/expensas d
 ## Compatibilidad e historial
 
 - Los pagos preexistentes se conservan como `presupuesto`, origen `pasarela`; no se marcan verificados por migración. Los asociados a una cuenta vecina mantienen su condición de pago del vecino.
+- Esa atribución histórica identifica al pagador, pero ya no concede visibilidad al vecino. El alcance central excluye presupuestos de sus listados, totales del tablero, detalles, imágenes y confirmaciones. La creación legacy de pagos de incidencias es solo administrativa.
 - Un pago histórico ya pagado puede revisarse mediante PATCH `/api/pagos/{pago}/verificar-historico`, solo administración y con motivo obligatorio. No cambia la fecha ni el monto originales.
 - Los nuevos cargos son origen `manual`, con identificador interno MANUAL, sin llamada a AdamsPay ni enlace de cobro. No pueden confirmarse con el botón demo o eventos de pasarela.
 - Las rutas de prueba y la creación legacy de deudas siguen separadas para compatibilidad con las pruebas existentes; no son el nuevo flujo de registro manual. AdamsPay real continúa pendiente de homologación.

@@ -12,7 +12,7 @@ table.details{width:100%;border-collapse:collapse}thead{display:table-header-gro
 $labels=['pendiente'=>'Pendiente','asignado'=>'Asignado','en_proceso'=>'En proceso','requiere_repuesto'=>'Requiere repuesto','resuelto'=>'Resuelto','cerrado'=>'Cerrado','baja'=>'Baja','media'=>'Media','alta'=>'Alta','urgente'=>'Urgente'];
 $summary=$report['resumen']; $period=$report['periodo'];
 @endphp
-<h1>Gestión de Incidencias</h1><h2>Informe mensual · {{ str_pad($period['mes'],2,'0',STR_PAD_LEFT) }}/{{ $period['anio'] }}</h2>
+<h1>{{ config('app.name') }}</h1><h2>Informe mensual · {{ str_pad($period['mes'],2,'0',STR_PAD_LEFT) }}/{{ $period['anio'] }}</h2>
 <p>{{ $report['comunidad']['nombre'] }}<br><span class="muted">Estado: {{ $labels[$report['filtros']['estado']] ?? 'Todos' }} · Prioridad: {{ $labels[$report['filtros']['prioridad']] ?? 'Todas' }} · Zona horaria: {{ $period['zona_horaria'] }}</span></p>
 <table class="summary"><tr><td>Reportadas en el período<strong>{{ $summary['total'] }}</strong></td><td>Abiertas actualmente<strong>{{ $summary['abiertas'] }}</strong></td><td>Resueltas / cerradas<strong>{{ $summary['resueltas'] }}</strong></td><td>Promedio de resolución<strong>{{ $summary['tiempo_promedio_horas'] === null ? 'Sin datos' : $summary['tiempo_promedio_horas'].' h' }}</strong></td></tr></table>
 <p><strong>Estados:</strong> @foreach($summary['por_estado'] as $row){{ $labels[$row->estado_actual] ?? $row->estado_actual }}: {{ $row->total }}{{ !$loop->last ? ' · ' : '' }}@endforeach<br>

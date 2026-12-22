@@ -42,6 +42,13 @@ class ManualPaymentsTest extends TestCase
             'metodo'=>'transferencia','referencia'=>'QA-123','comprobante'=>UploadedFile::fake()->image('comprobante.jpg'),...$extra,
         ],['Accept'=>'application/json']);
     }
+    private function monthly(): Pago
+    {
+        Sanctum::actingAs($this->admin);
+        $id=$this->postJson('/api/mensualidades',['tipo'=>'alquiler','periodo'=>'2026-12','concepto'=>'Alquiler de prueba',
+            'monto'=>150000,'pago_por_vecino'=>true,'vecino_id'=>$this->neighbor->id_usuario])->assertCreated()->json('id_pago');
+        return Pago::findOrFail($id);
+    }
 
     public function test_only_managers_create_budgets_and_resident_responsibility_is_explicit(): void
     {
@@ -49,18 +56,57 @@ class ManualPaymentsTest extends TestCase
         $this->assertSame($this->admin->id_usuario,$payment->usuario_id);
         $this->assertFalse($payment->pago_por_vecino);
         Sanctum::actingAs($this->neighbor);
-        $this->getJson('/api/presupuestos')->assertOk()->assertDontSee('Reparación de prueba');
+        $this->getJson('/api/presupuestos')->assertForbidden()->assertDontSee('Reparación de prueba');
         $this->getJson('/api/pagos/'.$payment->id_pago.'/detalle')->assertForbidden();
         $this->receipt($payment)->assertForbidden();
         $this->postJson('/api/presupuestos',[])->assertForbidden();
         $owned=$this->budget(true);
         Sanctum::actingAs($this->neighbor);
-        $this->getJson('/api/pagos/'.$owned->id_pago.'/detalle')->assertOk()->assertJsonPath('pago_por_vecino',true);
+        $this->getJson('/api/pagos/'.$owned->id_pago.'/detalle')->assertForbidden();
+    }
+    public function test_neighbor_cannot_read_or_mutate_even_assigned_budgets_or_their_evidence(): void
+    {
+        $budget=$this->budget();$receiptId=$this->receipt($budget)->assertCreated()->json('comprobantes.0.id');
+        Incidencia::whereKey($budget->incidencia_id)->update(['monto_presupuesto'=>150000]);
+        Sanctum::actingAs($this->neighbor);
+        $this->getJson('/api/presupuestos')->assertForbidden()->assertDontSee('Reparación de prueba');
+        $this->getJson('/api/presupuestos?vecino_id='.$this->neighbor->id_usuario)->assertForbidden();
+        $this->getJson('/api/pagos/'.$budget->id_pago.'/detalle')->assertForbidden();
+        $this->get('/api/comprobantes/'.$receiptId.'/imagen')->assertForbidden();
+        $this->receipt($budget)->assertForbidden();
+        $this->postJson('/api/pagos/'.$budget->id_pago.'/confirmar-demo')->assertForbidden();
+        $this->getJson('/api/pagos/demo/'.$budget->id_deuda_adams)->assertNotFound();
+        $this->postJson('/api/pagos',['incidencia_id'=>$budget->incidencia_id,'monto'=>150000])->assertForbidden();
+        $this->getJson('/api/pagos')->assertOk()->assertDontSee('Reparación de prueba');
+        $this->getJson('/api/dashboard')->assertOk()->assertJsonPath('monto_pendiente',0)->assertJsonPath('monto_pagado',0);
+        $this->getJson('/api/incidencias/'.$budget->incidencia_id)->assertOk()->assertJsonMissingPath('monto_presupuesto');
+        $list=$this->getJson('/api/incidencias')->assertOk()->json('data');
+        foreach($list as $incident)$this->assertArrayNotHasKey('monto_presupuesto',$incident);
+        Sanctum::actingAs($this->admin);
+        $this->getJson('/api/pagos/'.$budget->id_pago.'/detalle')->assertOk()->assertJsonPath('monto','150000.00');
+        $this->getJson('/api/incidencias/'.$budget->incidencia_id)->assertOk()->assertJsonPath('monto_presupuesto','150000.00');
+        $this->assertSame(1,ComprobantePago::count());
+    }
+    public function test_neighbor_financial_lists_and_dashboard_only_include_their_own_monthly_charges(): void
+    {
+        $budget=$this->budget();$monthly=$this->monthly();
+        $other=User::create(['nombre'=>'Otro vecino','email'=>'otro.monthly@example.test','password_hash'=>'Test2026!',
+            'rol_id'=>$this->neighbor->rol_id,'comunidad_id'=>$this->admin->comunidad_id]);
+        $foreignId=$this->postJson('/api/mensualidades',['tipo'=>'expensa','periodo'=>'2026-12','concepto'=>'Expensa ajena',
+            'monto'=>900000,'pago_por_vecino'=>true,'vecino_id'=>$other->id_usuario])->assertCreated()->json('id_pago');
+        Sanctum::actingAs($this->neighbor);
+        $this->getJson('/api/mensualidades')->assertOk()->assertJsonPath('pagos.total',1)->assertJsonPath('pagos.data.0.id_pago',$monthly->id_pago)
+            ->assertJsonPath('resumen.pendiente','150000.00')->assertDontSee('Reparación de prueba')->assertDontSee('Expensa ajena');
+        $this->getJson('/api/pagos')->assertOk()->assertJsonCount(1)->assertJsonPath('0.id_pago',$monthly->id_pago);
+        $this->getJson('/api/pagos/'.$foreignId.'/detalle')->assertForbidden();
+        $this->getJson('/api/pagos/'.$monthly->id_pago.'/detalle')->assertOk()->assertJsonPath('tipo','alquiler');
+        $this->getJson('/api/dashboard')->assertOk()->assertJsonPath('monto_pendiente',fn($value)=>bccomp((string)$value,'150000.00',2)===0)->assertJsonPath('monto_pagado',0);
+        $this->assertSame('pendiente',$budget->fresh()->estado_pago);
     }
 
     public function test_receipt_does_not_mark_paid_and_only_administration_can_verify_idempotently(): void
     {
-        $payment=$this->budget();
+        $payment=$this->monthly();
         Sanctum::actingAs($this->neighbor);
         $response=$this->receipt($payment)->assertCreated()->assertJsonPath('estado_pago','pendiente')->assertJsonPath('comprobantes.0.estado_revision','pendiente');
         $receipt=ComprobantePago::findOrFail($response->json('comprobantes.0.id'));
@@ -70,7 +116,7 @@ class ManualPaymentsTest extends TestCase
         $this->patchJson('/api/comprobantes/'.$receipt->id.'/revisar',['decision'=>'verificar'])->assertForbidden();
         $this->postJson('/api/pagos/'.$payment->id_pago.'/confirmar-demo')->assertUnprocessable();
         Sanctum::actingAs($this->admin);
-        $this->getJson('/api/presupuestos?estado=por_verificar')->assertOk()->assertJsonPath('resumen.por_verificar',1)->assertJsonPath('pagos.total',1);
+        $this->getJson('/api/mensualidades?estado=por_verificar')->assertOk()->assertJsonPath('resumen.por_verificar',1)->assertJsonPath('pagos.total',1);
         $this->patchJson('/api/comprobantes/'.$receipt->id.'/revisar',['decision'=>'verificar'])->assertOk()->assertJsonPath('estado_pago','pagado')->assertJsonPath('verificado_por_id',$this->admin->id_usuario);
         $verified=$payment->fresh()->verificado_en->toIso8601String();
         $this->travel(1)->hours();
@@ -86,15 +132,16 @@ class ManualPaymentsTest extends TestCase
         $this->patchJson('/api/presupuestos/'.$payment->id_pago.'/responsable',['pago_por_vecino'=>true,'vecino_id'=>$this->neighbor->id_usuario])->assertOk()->assertJsonPath('usuario_id',$this->neighbor->id_usuario)->assertJsonPath('monto','150000.00');
         Sanctum::actingAs($this->neighbor);
         $this->patchJson('/api/presupuestos/'.$payment->id_pago.'/responsable',['pago_por_vecino'=>false])->assertForbidden();
-        $this->receipt($payment->fresh())->assertCreated();
+        $this->receipt($payment->fresh())->assertForbidden();
         Sanctum::actingAs($this->admin);
+        $this->receipt($payment->fresh())->assertCreated();
         $this->patchJson('/api/presupuestos/'.$payment->id_pago.'/responsable',['pago_por_vecino'=>false])->assertUnprocessable();
         $this->assertSame($this->neighbor->id_usuario,$payment->fresh()->usuario_id);
     }
 
     public function test_duplicate_upload_is_idempotent_and_different_request_cannot_replace_pending_evidence(): void
     {
-        $payment=$this->budget();Sanctum::actingAs($this->neighbor);
+        $payment=$this->monthly();Sanctum::actingAs($this->neighbor);
         $id=(string)Str::uuid();$file=UploadedFile::fake()->image('same.jpg');
         $this->receipt($payment,['solicitud_id'=>$id,'comprobante'=>$file])->assertCreated();
         $this->receipt($payment,['solicitud_id'=>$id,'comprobante'=>$file])->assertOk();
@@ -105,7 +152,7 @@ class ManualPaymentsTest extends TestCase
 
     public function test_rejection_preserves_receipt_and_allows_new_submission(): void
     {
-        $payment=$this->budget();Sanctum::actingAs($this->neighbor);
+        $payment=$this->monthly();Sanctum::actingAs($this->neighbor);
         $receiptId=$this->receipt($payment)->assertCreated()->json('comprobantes.0.id');
         Sanctum::actingAs($this->admin);
         $this->patchJson('/api/comprobantes/'.$receiptId.'/revisar',['decision'=>'rechazar'])->assertUnprocessable();
@@ -118,7 +165,7 @@ class ManualPaymentsTest extends TestCase
 
     public function test_foreign_community_and_other_residents_cannot_read_images_or_review(): void
     {
-        $payment=$this->budget();Sanctum::actingAs($this->neighbor);
+        $payment=$this->monthly();Sanctum::actingAs($this->neighbor);
         $receiptId=$this->receipt($payment)->assertCreated()->json('comprobantes.0.id');
         $other=Comunidad::create(['nombre'=>'Otro','direccion'=>'Calle','ciudad'=>'Asunción']);
         $foreign=User::create(['nombre'=>'Admin ajeno','email'=>'foreign@example.test','password_hash'=>'Test2026!','rol_id'=>$this->admin->rol_id,'comunidad_id'=>$other->id_comunidad]);
@@ -162,7 +209,7 @@ class ManualPaymentsTest extends TestCase
 
     public function test_failed_receipt_audit_removes_uploaded_object_and_rolls_back_metadata(): void
     {
-        $payment=$this->budget();Sanctum::actingAs($this->neighbor);
+        $payment=$this->monthly();Sanctum::actingAs($this->neighbor);
         $this->mock(AuditService::class,fn(MockInterface $mock)=>$mock->shouldReceive('record')->andThrow(new \RuntimeException('Audit unavailable')));
         $this->receipt($payment)->assertServerError();
         $this->assertSame(0,ComprobantePago::count());$this->assertCount(0,Storage::disk('local')->allFiles());

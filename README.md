@@ -1,4 +1,4 @@
-# Gestión de Incidencias — Backend e infraestructura
+# IncidentClicPy — Backend e infraestructura
 
 API REST en Laravel 12 para la gestión de incidencias de comunidades residenciales. Incluye Sanctum, roles, auditoría, proveedores, adjuntos S3, reportes PDF, pagos AdamsPay y una infraestructura Docker reproducible.
 
@@ -69,6 +69,10 @@ Se continúa local por decisión del responsable. La [lista actualizada de pendi
 
 ## Planes y suscripción SaaS
 
-**Planes SaaS** del superadministrador y **Mi suscripción** del administrador gestionan los tres planes fijos: Básico USD 15/hasta 20 unidades, Profesional USD 30/hasta 50 y Empresarial USD 50/51+ sin máximo definido. Incluyen comunidades suscriptas, contratante, cambios, vencimientos, renovación manual e historial. El catálogo de unidades permite consultar capacidad utilizada/disponible; la API controla límites y nuevas altas con suscripción vencida. La demo no procesa cobros ni renueva automáticamente. Consultá [reglas, permisos y compatibilidad](docs/SAAS_PLANS_AND_SUBSCRIPTIONS.md).
+**Planes SaaS** del superadministrador y **Mi suscripción** del administrador gestionan los tres planes fijos: Básico USD 15/hasta 20 unidades, Profesional USD 30/hasta 50 y Empresarial USD 50/51+ sin máximo definido. Incluyen comunidades suscriptas, contratante, cambios, vencimientos, renovación manual e historial. El catálogo de unidades permite consultar capacidad utilizada/disponible; la API controla límites y nuevas altas con suscripción vencida. La demo no mueve dinero real ni renueva automáticamente. Los precios se conservan en USD y muestran referencia en PYG cuando hay una tasa configurada. Consultá [reglas, permisos y compatibilidad](docs/SAAS_PLANS_AND_SUBSCRIPTIONS.md).
 
 El listado **Comunidades** también muestra el plan mensual, importe/moneda y estado de cada suscripción. Arasy recibió Básico USD 15/mes por petición expresa del responsable para la demo, sin cobro; no es una asignación automática para futuros edificios ni instalaciones.
+
+## AdamsPay de pruebas para renovar SaaS
+
+Renovación Básico de Arasy validada de extremo a extremo con AdamsPay Simulador: PYG 97.500, referencia acordada de 6500 PYG/USD, transacción 4408093008616 Cobrada observada en su panel. Retorno real `doc_id`, consulta privada de estado y renovación idempotente verificados; nuevo vencimiento 22/02/2027. Ejemplo desactivado; configuración privada local solo de Pruebas. No es el mock local ni habilita producción. Callbacks automáticos requieren URL pública y validación de identidad técnica; el circuito probado utiliza consulta manual después de retornar. Ver [evidencia, datos faltantes y controles](docs/ADAMSPAY_SAAS_SANDBOX.md). Las claves no se guardan en Git ni en React.

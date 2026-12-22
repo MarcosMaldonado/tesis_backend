@@ -207,6 +207,8 @@ class PermissionsAndInvitationsTest extends TestCase
         Sanctum::actingAs($this->neighbor);
         $this->postJson('/api/pagos',['incidencia_id'=>$foreign->id_incidencia,'monto'=>100])->assertForbidden();
         $payment = Pago::where('usuario_id',$this->neighbor->id_usuario)->where('estado_pago','pendiente')->firstOrFail();
+        $this->postJson('/api/pagos/'.$payment->id_pago.'/confirmar-demo')->assertForbidden();
+        Sanctum::actingAs($this->admin);
         $this->postJson('/api/pagos/'.$payment->id_pago.'/confirmar-demo')->assertOk();
         $paidAt = $payment->fresh()->fecha_pago;
         $this->travel(1)->hours();
@@ -325,6 +327,8 @@ class PermissionsAndInvitationsTest extends TestCase
     {
         $payment = Pago::where('usuario_id',$this->neighbor->id_usuario)->firstOrFail();
         Sanctum::actingAs($this->neighbor);
+        $this->getJson('/api/pagos/demo/'.$payment->id_deuda_adams)->assertNotFound();
+        Sanctum::actingAs($this->admin);
         $this->getJson('/api/pagos/demo/'.$payment->id_deuda_adams)->assertOk()->assertJsonPath('id_pago',$payment->id_pago);
         $foreignIncident = $this->foreignIncident();
         Sanctum::actingAs(User::find($foreignIncident->vecino_id));

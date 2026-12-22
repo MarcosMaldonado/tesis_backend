@@ -4,6 +4,7 @@
 .env.backup
 .env.production
 .env.sendgrid.local
+.env.adamspay.local
 .phpactor.json
 .phpunit.result.cache
 /.fleet

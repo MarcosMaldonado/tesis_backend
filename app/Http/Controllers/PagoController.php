@@ -57,8 +57,8 @@ class PagoController extends Controller
     public function mockConfirm(Request $r, Pago $pago)
     {
         abort_unless(config('services.adamspay.mock'),404);
-        abort_if($pago->origen==='manual',422,'Los registros manuales requieren verificación administrativa del comprobante.');
         abort_unless(AccessScope::payments($r->user())->whereKey($pago->getKey())->exists(),403);
+        abort_if($pago->origen==='manual',422,'Los registros manuales requieren verificación administrativa del comprobante.');
         AccessScope::community($r->user(),$pago->comunidad_id,true);
         return DB::transaction(function () use ($r,$pago) {
             $before = Pago::whereKey($pago->getKey())->lockForUpdate()->firstOrFail();

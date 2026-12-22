@@ -34,6 +34,19 @@ class SubscriptionsTest extends TestCase {
         $this->getJson('/api/suscripciones')->assertForbidden();
         Sanctum::actingAs($this->neighbor);$this->getJson('/api/planes')->assertForbidden();$this->getJson($this->url().'/suscripcion')->assertForbidden();
     }
+    public function test_reference_prices_are_available_in_both_manager_profiles_without_gateway_credentials():void {
+        config(['services.adamspay.sandbox.usd_pyg_rate'=>'6500']);
+        $this->getJson('/api/planes')->assertOk()->assertJsonPath('0.precio_mensual','15.00')->assertJsonPath('0.referencia_pyg.monto','97500.00')
+            ->assertJsonPath('1.referencia_pyg.monto','195000.00')->assertJsonPath('2.referencia_pyg.monto','325000.00')
+            ->assertJsonPath('0.referencia_pyg.tasa_usd_pyg','6500')->assertJsonMissingPath('0.comunidades_contratadas');
+        $this->action()->assertOk()->assertJsonPath('referencia_pyg.monto','97500.00');
+        $this->getJson($this->url().'/suscripcion')->assertOk()->assertJsonPath('suscripcion.referencia_pyg.monto','97500.00')->assertJsonPath('pago_renovacion.listo',false);
+        $this->getJson('/api/comunidades')->assertOk()->assertJsonPath('data.0.plan_mensual.referencia_pyg.monto','97500.00');
+        Sanctum::actingAs($this->super);
+        $this->getJson('/api/planes')->assertOk()->assertJsonPath('2.referencia_pyg.monto','325000.00')->assertJsonPath('0.comunidades_contratadas',1);
+        $this->getJson('/api/suscripciones')->assertOk()->assertJsonPath('data.0.referencia_pyg.monto','97500.00');
+        $this->assertDatabaseHas('planes',['codigo'=>'basico','precio_mensual'=>'15.00','moneda'=>'USD']);
+    }
     public function test_contract_records_actor_usage_and_super_can_see_who_subscribed():void {
         $this->units(5);$s=$this->action()->assertOk()->assertJsonPath('contratante.id_usuario',$this->admin->id_usuario)->assertJsonPath('uso.porcentaje_usado',25)->assertJsonPath('uso.disponibles',15)->assertJsonPath('precio_mensual','15.00')->assertJsonPath('estado','activa');
         $this->assertSame(SaaS::today()->addMonthNoOverflow()->format('Y-m-d'),$s->json('fecha_fin'));

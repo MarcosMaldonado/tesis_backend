@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8"></head>
 <body style="font-family:Arial,sans-serif;background:#f4f7f6;color:#263833;padding:24px">
 <main style="max-width:560px;margin:auto;background:white;border:1px solid #dfe7e4;border-radius:14px;padding:30px">
-    <h2 style="color:#17685e">Gestión de Incidencias</h2>
+    <h2 style="color:#17685e">{{ config('app.name') }}</h2>
     <h1 style="font-size:22px">{{ $titulo }}</h1>
     <p style="line-height:1.7;white-space:pre-line">{{ $mensaje }}</p>
     @if(!empty($url))

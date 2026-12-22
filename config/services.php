@@ -6,6 +6,16 @@ return [
         'api_key' => env('SENDGRID_API_KEY'),
     ],
     'adamspay' => [
+        'sandbox' => [
+            'enabled' => (bool) env('ADAMSPAY_SANDBOX_ENABLED', false),
+            'api_key' => env('ADAMSPAY_SANDBOX_API_KEY'),
+            'app_secret' => env('ADAMSPAY_SANDBOX_APP_SECRET'),
+            'app_id' => env('ADAMSPAY_SANDBOX_APP_ID', 'website'),
+            'merchant_id' => env('ADAMSPAY_SANDBOX_MERCHANT_ID'),
+            'environment' => env('ADAMSPAY_SANDBOX_ENVIRONMENT', 'test'),
+            'currency' => env('ADAMSPAY_SANDBOX_CURRENCY'),
+            'usd_pyg_rate' => env('ADAMSPAY_SANDBOX_USD_PYG_RATE'),
+        ],
         'live_enabled' => (bool) env('ADAMSPAY_LIVE_ENABLED', false),
         'base_url' => env('ADAMSPAY_BASE_URL', 'https://staging.adamspay.com/api/v1'),
         'api_key' => env('ADAMSPAY_API_KEY'),

@@ -8,6 +8,7 @@ use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\AccountRecoveryController;
 use App\Http\Controllers\ManualPaymentController;
 use App\Http\Controllers\{SuscripcionController,UnidadComunidadController};
+use App\Http\Controllers\SaasPaymentController;
 
 Route::post('auth/login',[AuthController::class,'login'])->middleware('throttle:10,1');
 Route::post('auth/register',[AuthController::class,'register'])->middleware('throttle:5,1');
@@ -17,6 +18,7 @@ Route::post('auth/verificar-correo/{id}/{hash}',[AccountRecoveryController::clas
     ->middleware('throttle:10,1')->name('verification.verify');
 Route::post('invitaciones/validar',[InvitacionController::class,'preview'])->middleware('throttle:20,1');
 Route::post('webhooks/adamspay',[PagoController::class,'webhook'])->middleware('throttle:60,1');
+Route::post('webhooks/adamspay/saas-pruebas',[SaasPaymentController::class,'webhook'])->middleware('throttle:60,1');
 Route::post('auth/logout',[AuthController::class,'logout'])->middleware('auth:sanctum');
 
 Route::middleware(['auth:sanctum','active'])->group(function () {
@@ -49,12 +51,17 @@ Route::middleware(['auth:sanctum','active'])->group(function () {
         Route::get('comunidades/{comunidad}/suscripcion',[SuscripcionController::class,'show']);
         Route::post('comunidades/{comunidad}/suscripcion',[SuscripcionController::class,'update']);
         Route::get('comunidades/{comunidad}/suscripcion/historial',[SuscripcionController::class,'history']);
+        Route::get('comunidades/{comunidad}/suscripcion/cobros',[SaasPaymentController::class,'index']);
+        Route::post('comunidades/{comunidad}/suscripcion/checkout',[SaasPaymentController::class,'create'])->middleware('throttle:6,1');
+        Route::get('saas/cobros/{orden}',[SaasPaymentController::class,'show'])->whereUuid('orden');
+        Route::post('saas/cobros/{orden}/consultar',[SaasPaymentController::class,'refresh'])->whereUuid('orden')->middleware('throttle:6,1');
+        Route::post('saas/cobros/{orden}/descartar-no-creada',[SaasPaymentController::class,'discardAbsent'])->whereUuid('orden')->middleware('throttle:6,1');
         Route::get('comunidades/{comunidad}/unidades',[UnidadComunidadController::class,'index']);
         Route::post('comunidades/{comunidad}/unidades',[UnidadComunidadController::class,'store']);
         Route::patch('comunidades/{comunidad}/unidades/{unidad}',[UnidadComunidadController::class,'update']);
     });
     Route::get('pagos',[PagoController::class,'index']);
-    Route::get('presupuestos',[ManualPaymentController::class,'index']);
+    Route::get('presupuestos',[ManualPaymentController::class,'index'])->middleware('role:administrador,superadministrador,proveedor');
     Route::post('presupuestos',[ManualPaymentController::class,'store'])->middleware('role:administrador,superadministrador');
     Route::patch('presupuestos/{pago}/responsable',[ManualPaymentController::class,'assignPayer'])->middleware('role:administrador,superadministrador');
     Route::get('mensualidades',[ManualPaymentController::class,'index'])->middleware('role:administrador,superadministrador,vecino')->name('monthly.index');
@@ -66,6 +73,6 @@ Route::middleware(['auth:sanctum','active'])->group(function () {
     Route::get('comprobantes/{comprobante}/imagen',[ManualPaymentController::class,'download']);
     Route::patch('comprobantes/{comprobante}/revisar',[ManualPaymentController::class,'review'])->middleware('role:administrador,superadministrador');
     Route::get('pagos/demo/{deuda}',[PagoController::class,'demoDetails']);
-    Route::post('pagos',[PagoController::class,'store'])->middleware('role:vecino,administrador,superadministrador');
+    Route::post('pagos',[PagoController::class,'store'])->middleware('role:administrador,superadministrador');
     Route::post('pagos/{pago}/confirmar-demo',[PagoController::class,'mockConfirm']);
 });

@@ -29,6 +29,12 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="SENDGRID_ENABLED" value="false" force="true"/>
         <env name="SENDGRID_API_KEY" value="" force="true"/>
+        <env name="ADAMSPAY_SANDBOX_ENABLED" value="false" force="true"/>
+        <env name="ADAMSPAY_SANDBOX_API_KEY" value="" force="true"/>
+        <env name="ADAMSPAY_SANDBOX_APP_SECRET" value="" force="true"/>
+        <env name="ADAMSPAY_SANDBOX_MERCHANT_ID" value="" force="true"/>
+        <env name="ADAMSPAY_SANDBOX_CURRENCY" value="" force="true"/>
+        <env name="ADAMSPAY_SANDBOX_USD_PYG_RATE" value="" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>
         <env name="PULSE_ENABLED" value="false"/>

@@ -28,14 +28,14 @@ class IncidenciaController extends Controller
             $search = $filters['buscar'];
             $query->where(fn ($q) => $q->where('titulo','like','%'.$search.'%')->orWhere('descripcion','like','%'.$search.'%'));
         }
-        return response()->json($query->latest('fecha_creacion')->orderByDesc('id_incidencia')->paginate(20));
+        return response()->json($query->latest('fecha_creacion')->orderByDesc('id_incidencia')->paginate(20)->through(fn($incident)=>$this->visible($r,$incident)));
     }
 
     public function show(Request $r, Incidencia $incidencia): JsonResponse
     {
         AccessScope::incident($r->user(),$incidencia);
         $incidencia->load(self::RELATIONS);
-        return response()->json([...$incidencia->toArray(), 'transiciones' => $this->workflow->available($r->user(),$incidencia)]);
+        return response()->json([...$this->visible($r,$incidencia)->toArray(), 'transiciones' => $this->workflow->available($r->user(),$incidencia)]);
     }
 
     public function store(Request $r): JsonResponse
@@ -72,7 +72,7 @@ class IncidenciaController extends Controller
             foreach ($paths as $path) Storage::disk(config('filesystems.default'))->delete($path);
             throw $error;
         }
-        return response()->json($incident->load(self::RELATIONS),201);
+        return response()->json($this->visible($r,$incident->load(self::RELATIONS)),201);
     }
 
     public function addPhotos(Request $r, Incidencia $incidencia): JsonResponse
@@ -154,5 +154,10 @@ class IncidenciaController extends Controller
     {
         HistorialEstado::create(['estado_anterior' => $previous,'estado_nuevo' => $incident->estado_actual,
             'comentario' => $comment,'incidencia_id' => $incident->id_incidencia,'usuario_id' => $r->user()->id_usuario]);
+    }
+    private function visible(Request $r, Incidencia $incident): Incidencia
+    {
+        if ($r->user()->role?->nombre === 'vecino') $incident->makeHidden(['monto_presupuesto']);
+        return $incident;
     }
 }

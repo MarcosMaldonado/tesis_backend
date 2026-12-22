@@ -58,7 +58,7 @@ class UsuarioController extends Controller
     {
         if (!$request->boolean('enviar_acceso_correo') || !$request->filled('password')) return null;
         abort_unless($user->activo,422,'No se envía acceso a una cuenta deshabilitada.');
-        $emails->queue($user->email,'Tu acceso a Gestión de Incidencias',[
+        $emails->queue($user->email,'Tu acceso a '.config('app.name'),[
             'titulo'=>'Tu cuenta está lista',
             'mensaje'=>'Hola '.$user->nombre.'. Tu usuario es '.$user->email.'. Tu contraseña inicial es: '.$request->input('password')
                 .($user->debe_cambiar_password ? '. Deberás cambiarla al ingresar antes de usar el sistema.' : '. Podés cambiarla desde la opción Cambiar contraseña.'),

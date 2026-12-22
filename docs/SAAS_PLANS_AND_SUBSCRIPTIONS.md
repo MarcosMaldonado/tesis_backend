@@ -25,6 +25,8 @@ Los tres planes son catálogo fijo de solo lectura; se reemplaza el CRUD provisi
 
 Esta entrega registra operaciones administrativas de la demo. No solicita tarjetas, no llama a SendGrid para anuncios de contratación, no genera cargos SaaS en Presupuestos, no procesa dinero ni confirma pagos bancarios. La selección necesita confirmación antes de grabar. Una integración comercial de facturación/cobro, impuestos, mora, reembolsos y renovaciones automáticas requiere otro circuito.
 
+Ampliación preparada: renovación mensual con AdamsPay de Pruebas, inicialmente desactivada. Al activarla se bloquea la renovación local directa y se exige orden/confirmación canónica del proveedor. Ver `ADAMSPAY_SAAS_SANDBOX.md`; no equivale a una integración de producción ni a tarjetas guardadas.
+
 - Seleccionar plan: un mes calendario desde hoy en America/Asuncion, sin desbordar fin de mes (31/01 → 28/02).
 - El vencimiento es exclusivo: el día indicado a las 00:00 de Asunción deja de estar vigente. Se calcula en cada consulta/alta; no depende de que el scheduler ejecute una tarea.
 - Cambiar plan: inmediato, conserva el vencimiento y registra la nueva tarifa fija; no calcula prorrateos ni cargos diferenciales. Se rechaza una reducción si las unidades activas exceden la capacidad del nuevo plan.

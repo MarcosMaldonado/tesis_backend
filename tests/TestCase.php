@@ -23,6 +23,12 @@ abstract class TestCase extends BaseTestCase
             'MAIL_MAILER' => 'array',
             'SENDGRID_ENABLED' => 'false',
             'SENDGRID_API_KEY' => '',
+            'ADAMSPAY_SANDBOX_ENABLED' => 'false',
+            'ADAMSPAY_SANDBOX_API_KEY' => '',
+            'ADAMSPAY_SANDBOX_APP_SECRET' => '',
+            'ADAMSPAY_SANDBOX_MERCHANT_ID' => '',
+            'ADAMSPAY_SANDBOX_CURRENCY' => '',
+            'ADAMSPAY_SANDBOX_USD_PYG_RATE' => '',
             'LOG_CHANNEL' => 'null',
         ] as $key => $value) {
             putenv("{$key}={$value}");
