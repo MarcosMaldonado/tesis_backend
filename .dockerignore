@@ -1,10 +1,14 @@
 .git
 .env
 .env.*
-!.env.example
-vendor
+.cloudflare-tunnel-token
+cloudflare-tunnel-token.txt
 node_modules
+vendor
 storage/logs/*
 storage/app/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
 bootstrap/cache/*.php
 .phpunit.cache

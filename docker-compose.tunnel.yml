@@ -1,0 +1,17 @@
+# Add only AFTER the Cloudflare route and Access policy have been reviewed.
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/run/secrets/cloudflare_tunnel_token"]
+    profiles: [tunnel]
+    secrets: [cloudflare_tunnel_token]
+    networks:
+      demo-ingress:
+        ipv4_address: 172.30.207.2
+    depends_on:
+      demo-gateway:
+        condition: service_healthy
+    restart: unless-stopped
+secrets:
+  cloudflare_tunnel_token:
+    file: ./.cloudflare-tunnel-token

@@ -5,6 +5,8 @@
 .env.production
 .env.sendgrid.local
 .env.adamspay.local
+.cloudflare-tunnel-token
+cloudflare-tunnel-token.txt
 .phpactor.json
 .phpunit.result.cache
 /.fleet

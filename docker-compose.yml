@@ -69,7 +69,7 @@ services:
     restart: unless-stopped
   frontend:
     build: ../tesis_frontend
-    environment: {VITE_API_URL: "http://localhost:8000/api"}
+    environment: {VITE_API_URL: "http://localhost:8000/api", CHOKIDAR_USEPOLLING: "true"}
     ports: ["5173:5173"]
     volumes: ["../tesis_frontend:/app", "frontend_node_modules:/app/node_modules"]
     depends_on: [nginx]

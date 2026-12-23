@@ -14,7 +14,7 @@ class UsuarioController extends Controller
 {
     public function index(Request $request)
     {
-        $query = User::with('role','comunidad','proveedor');
+        $query = User::with('role','comunidad','proveedor','unidad');
         if (!AccessScope::isSuper($request->user())) $query->where('comunidad_id',$request->user()->comunidad_id);
         return $query->orderBy('nombre')->paginate(20);
     }
@@ -28,6 +28,7 @@ class UsuarioController extends Controller
             'email' => [$user ? 'sometimes' : 'required','email','max:255',Rule::unique('usuarios','email')->ignore($user?->id_usuario,'id_usuario')],
             'password' => ($user ? 'nullable' : 'required').'|string|min:8|max:128|confirmed',
             'telefono' => 'nullable|string|max:40', 'departamento' => 'nullable|string|max:80',
+            'unidad_id'=>'nullable|integer|min:1',
             'rol' => ['sometimes',Rule::in(['vecino','administrador','proveedor'])],
             'comunidad_id' => 'nullable|integer', 'proveedor_id' => 'nullable|exists:proveedores,id_proveedor,deleted_at,NULL',
             'activo' => 'sometimes|boolean', 'rol_id' => 'prohibited',
@@ -41,7 +42,7 @@ class UsuarioController extends Controller
         $communityId = $data['comunidad_id'] ?? $user?->comunidad_id ?? $request->user()->comunidad_id;
         AccessScope::community($request->user(), $communityId, true);
         abort_if($role === 'proveedor' && empty($data['proveedor_id']) && !$user?->proveedor_id,422,'Seleccioná un proveedor.');
-        $result = array_intersect_key($data,array_flip(['nombre','email','telefono','departamento','activo']));
+        $result = array_intersect_key($data,array_flip(['nombre','email','telefono','departamento','unidad_id','activo']));
         $result['comunidad_id'] = $communityId;
         $result['rol_id'] = Role::where('nombre',$role)->firstOrFail()->id_rol;
         $result['proveedor_id'] = $role === 'proveedor' ? ($data['proveedor_id'] ?? $user?->proveedor_id) : null;
@@ -74,6 +75,7 @@ class UsuarioController extends Controller
         return DB::transaction(function () use ($data,$request,$audit,$emails) {
             \App\Models\Comunidad::whereKey($data['comunidad_id'])->lockForUpdate()->firstOrFail();
             \App\Services\SubscriptionService::assertCanCreate($data['comunidad_id']);
+            $data=\App\Services\UnitMembership::apply($data);
             $user = User::create($data);
             $audit->record($request,'crear','usuario',$user->id_usuario,null,$user->toArray());
             $mail = $this->sendAccess($request,$user,$emails);
@@ -88,6 +90,8 @@ class UsuarioController extends Controller
         $data = $this->data($request,$usuario);
         return DB::transaction(function () use ($request,$usuario,$data,$audit,$emails) {
             $locked = User::whereKey($usuario->id_usuario)->lockForUpdate()->firstOrFail();
+            \App\Models\Comunidad::whereKey($data['comunidad_id'])->lockForUpdate()->firstOrFail();
+            $data=\App\Services\UnitMembership::apply($data,$locked);
             $before = $locked->toArray();
             if (isset($data['password_hash']) || (isset($data['email']) && $data['email'] !== $locked->email) || (isset($data['activo']) && !$data['activo'])) Password::broker()->deleteToken($locked);
             if (isset($data['email']) && $data['email'] !== $locked->email) $data['email_verified_at'] = null;

@@ -41,7 +41,7 @@ class AuthController extends Controller
             'email' => 'required|email|max:255|unique:usuarios,email',
             'password' => 'required|string|min:8|max:128|confirmed', 'telefono' => 'nullable|string|max:40',
             'rol_id' => 'prohibited', 'role' => 'prohibited', 'comunidad_id' => 'prohibited',
-            'proveedor_id' => 'prohibited', 'departamento' => 'prohibited', 'activo' => 'prohibited',
+            'proveedor_id' => 'prohibited', 'departamento' => 'prohibited', 'unidad_id'=>'prohibited', 'activo' => 'prohibited',
         ]);
         return DB::transaction(function () use ($data, $request, $audit) {
             $invitation = Invitacion::where('codigo_hash', hash('sha256', trim($data['codigo'])))->lockForUpdate()->first();
@@ -53,11 +53,14 @@ class AuthController extends Controller
             }
             \App\Models\Comunidad::whereKey($invitation->comunidad_id)->lockForUpdate()->firstOrFail();
             \App\Services\SubscriptionService::assertCanCreate($invitation->comunidad_id);
+            $membership=\App\Services\UnitMembership::apply(['comunidad_id'=>$invitation->comunidad_id,
+                'unidad_id'=>$invitation->unidad_id,'departamento'=>$invitation->departamento]);
             $user = User::create([
                 'nombre' => $data['nombre'], 'email' => $data['email'], 'password_hash' => $data['password'],
                 'telefono' => $data['telefono'] ?? null,
                 'rol_id' => Role::where('nombre','vecino')->firstOrFail()->id_rol,
-                'comunidad_id' => $invitation->comunidad_id, 'departamento' => $invitation->departamento, 'activo' => true,
+                'comunidad_id' => $invitation->comunidad_id, 'departamento' => $membership['departamento'],
+                'unidad_id'=>$membership['unidad_id'],'activo' => true,
             ]);
             $invitation->update(['usada_en' => now(), 'usuario_id' => $user->id_usuario]);
             $audit->record($request, 'registro_invitacion', 'usuario', $user->id_usuario, null, [
