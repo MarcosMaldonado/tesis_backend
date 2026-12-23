@@ -15,6 +15,13 @@ abstract class TestCase extends BaseTestCase
         }
         foreach ([
             'APP_ENV' => 'testing',
+            'AWS_S3_ENABLED'=>'false',
+            'AWS_S3_ACCESS_KEY_ID'=>'',
+            'AWS_S3_SECRET_ACCESS_KEY'=>'',
+            'AWS_S3_SESSION_TOKEN'=>'',
+            'AWS_S3_BUCKET'=>'',
+            'AWS_S3_REGION'=>'',
+            'AWS_S3_KMS_KEY_ARN'=>'',
             'DB_CONNECTION' => $mysql ? 'mysql' : 'sqlite',
             'DB_DATABASE' => $database,
             'SESSION_DRIVER' => 'array',

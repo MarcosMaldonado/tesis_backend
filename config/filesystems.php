@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'default' => env('FILESYSTEM_DISK', 'local'),
+    'default' => env('AWS_S3_ENABLED', false) ? 'aws_s3' : env('FILESYSTEM_DISK', 'local'),
 
     /*
     |--------------------------------------------------------------------------
@@ -29,6 +29,25 @@ return [
     */
 
     'disks' => [
+
+        // Independent of legacy MinIO credentials: never repoint the old "s3" disk.
+        'aws_s3' => [
+            'driver'=>'s3',
+            'key'=>env('AWS_S3_ACCESS_KEY_ID'),
+            'secret'=>env('AWS_S3_SECRET_ACCESS_KEY'),
+            'token'=>env('AWS_S3_SESSION_TOKEN'),
+            'region'=>env('AWS_S3_REGION'),
+            'bucket'=>env('AWS_S3_BUCKET'),
+            'endpoint'=>null,
+            'use_path_style_endpoint'=>false,
+            'throw'=>true,
+            'report'=>false,
+            'options'=>[
+                'ACL'=>'bucket-owner-full-control',
+                'ServerSideEncryption'=>env('AWS_S3_KMS_KEY_ARN') ? 'aws:kms' : 'AES256',
+                ... (env('AWS_S3_KMS_KEY_ARN') ? ['SSEKMSKeyId'=>env('AWS_S3_KMS_KEY_ARN')] : []),
+            ],
+        ],
 
         'local' => [
             'driver' => 'local',

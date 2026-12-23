@@ -134,7 +134,7 @@ class ManualPaymentController extends Controller
         $data=$request->validate(['solicitud_id'=>'required|uuid','fecha_declarada'=>'required|date_format:Y-m-d|before_or_equal:'.now('America/Asuncion')->toDateString(),
             'metodo'=>['required',Rule::in(['transferencia','deposito','efectivo','otro'])],
             'referencia'=>'nullable|string|max:120','observacion'=>'nullable|string|max:1000',
-            'comprobante'=>'required|file|max:2048|mimes:jpg,jpeg,png,webp']);
+            'comprobante'=>'required|file|max:5120|mimes:jpg,jpeg,png,webp']);
         unset($data['comprobante']);
         $path=null;
         try {
@@ -155,7 +155,7 @@ class ManualPaymentController extends Controller
                 $file=$request->file('comprobante');$path=$file->store('comprobantes/'.$payment->id_pago,config('filesystems.default'));
                 if (!$path) throw new \RuntimeException('No se pudo guardar el comprobante.');
                 $receipt=ComprobantePago::create(['pago_id'=>$payment->id_pago,'registrado_por_id'=>$request->user()->id_usuario,
-                    ...$data,'nombre_archivo'=>$file->getClientOriginalName(),'ruta'=>$path,'mime'=>$file->getMimeType(),'archivo_sha256'=>$digest]);
+                    ...$data,'nombre_archivo'=>$file->getClientOriginalName(),'ruta'=>$path,'disco'=>config('filesystems.default'),'mime'=>$file->getMimeType(),'archivo_sha256'=>$digest]);
                 $audit->record($request,'registrar_pago','pago',$payment->id_pago,null,['comprobante_id'=>$receipt->id,'comunidad_id'=>$payment->comunidad_id]);
                 return response()->json($payment->load(self::RELATIONS),201);
             });
@@ -204,7 +204,7 @@ class ManualPaymentController extends Controller
     public function download(Request $request, ComprobantePago $comprobante)
     {
         $this->scoped($request,$comprobante->pago);
-        return Storage::disk(config('filesystems.default'))->download($comprobante->ruta,$comprobante->nombre_archivo,
+        return Storage::disk($comprobante->disco ?? config('filesystems.default'))->download($comprobante->ruta,$comprobante->nombre_archivo,
             ['Content-Type'=>$comprobante->mime,'X-Content-Type-Options'=>'nosniff','Cache-Control'=>'private, no-store']);
     }
 }

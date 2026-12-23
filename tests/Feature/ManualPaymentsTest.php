@@ -203,7 +203,7 @@ class ManualPaymentsTest extends TestCase
         $payment=$this->budget();
         $this->receipt($payment,['fecha_declarada'=>now()->addDays(2)->toDateString()])->assertUnprocessable();
         $this->receipt($payment,['comprobante'=>UploadedFile::fake()->create('invoice.pdf',10,'application/pdf')])->assertUnprocessable();
-        $this->receipt($payment,['comprobante'=>UploadedFile::fake()->image('large.jpg')->size(2050)])->assertUnprocessable();
+        $this->receipt($payment,['comprobante'=>UploadedFile::fake()->image('large.jpg')->size(5121)])->assertUnprocessable();
         $this->assertCount(0,Storage::disk('local')->allFiles());
     }
 

@@ -223,7 +223,7 @@ class ProfilesCredentialsAuditAndPhotosTest extends TestCase
         $incident = Incidencia::where('estado_actual','pendiente')->firstOrFail();
         $url = '/api/incidencias/'.$incident->id_incidencia.'/fotos';
         $this->post($url,['archivos'=>[UploadedFile::fake()->create('no-photo.pdf',10,'application/pdf')]],['Accept'=>'application/json'])->assertUnprocessable();
-        $this->post($url,['archivos'=>[UploadedFile::fake()->image('large.jpg')->size(2050)]],['Accept'=>'application/json'])->assertUnprocessable();
+        $this->post($url,['archivos'=>[UploadedFile::fake()->image('large.jpg')->size(5121)]],['Accept'=>'application/json'])->assertUnprocessable();
         $this->post($url,['archivos'=>array_map(fn ($n)=>UploadedFile::fake()->image('foto'.$n.'.png'),range(1,5))],['Accept'=>'application/json'])->assertOk()->assertJsonCount(5,'archivos');
         $this->post($url,['archivos'=>[UploadedFile::fake()->image('sixth.jpg')]],['Accept'=>'application/json'])->assertUnprocessable();
         $incident->update(['estado_actual'=>'cerrado']);

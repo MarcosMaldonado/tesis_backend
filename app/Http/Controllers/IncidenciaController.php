@@ -44,8 +44,10 @@ class IncidenciaController extends Controller
         $data = $r->validate([
             'titulo' => 'required|string|max:160', 'descripcion' => 'required|string|max:5000',
             'prioridad' => 'required|in:baja,media,alta,urgente', 'comunidad_id' => 'nullable|integer',
-            'archivos' => 'nullable|array|max:5', 'archivos.*' => 'file|max:2048|mimes:jpg,jpeg,png,webp,pdf',
+            'archivos' => 'nullable|array|max:5', 'archivos.*' => 'file|max:5120|mimes:jpg,jpeg,png,webp,pdf',
+            'cantidad_archivos'=>'nullable|integer|between:0,5',
         ]);
+        if (isset($data['cantidad_archivos'])) abort_unless((int)$data['cantidad_archivos']===count($r->file('archivos',[])),422,'No se recibieron todos los archivos seleccionados. Volvé a adjuntarlos antes de registrar la incidencia.');
         $community = AccessScope::community($r->user(),$data['comunidad_id'] ?? $r->user()->comunidad_id,true);
         $paths = [];
         try {
@@ -61,7 +63,7 @@ class IncidenciaController extends Controller
                     $path = $file->store('incidencias/'.$incident->id_incidencia,config('filesystems.default'));
                     if (!$path) throw new \RuntimeException('No fue posible guardar el archivo.');
                     $paths[] = $path;
-                    Archivo::create(['nombre_archivo' => $file->getClientOriginalName(), 'ruta' => $path,
+                    Archivo::create(['nombre_archivo' => $file->getClientOriginalName(), 'ruta' => $path,'disco'=>config('filesystems.default'),
                         'tipo_archivo' => $file->getMimeType(), 'incidencia_id' => $incident->id_incidencia]);
                 }
                 $this->notifications->notify($incident,'creada');
@@ -80,7 +82,8 @@ class IncidenciaController extends Controller
         AccessScope::incident($r->user(),$incidencia,true);
         abort_unless(in_array($r->user()->role?->nombre,['administrador','superadministrador','proveedor'],true)
             || (int) $incidencia->vecino_id === (int) $r->user()->id_usuario,403,'Solo el autor o el equipo responsable puede agregar fotos.');
-        $r->validate(['archivos'=>'required|array|min:1|max:5','archivos.*'=>'required|file|max:2048|mimes:jpg,jpeg,png,webp']);
+        $data=$r->validate(['archivos'=>'required|array|min:1|max:5','archivos.*'=>'required|file|max:5120|mimes:jpg,jpeg,png,webp','cantidad_archivos'=>'nullable|integer|between:1,5']);
+        if (isset($data['cantidad_archivos'])) abort_unless((int)$data['cantidad_archivos']===count($r->file('archivos',[])),422,'No se recibieron todas las fotos seleccionadas. Volvé a adjuntarlas.');
         $paths = [];
         try {
             DB::transaction(function () use ($r,$incidencia,&$paths) {
@@ -92,7 +95,7 @@ class IncidenciaController extends Controller
                     $path = $file->store('incidencias/'.$incident->id_incidencia,config('filesystems.default'));
                     if (!$path) throw new \RuntimeException('No fue posible guardar la fotografía.');
                     $paths[] = $path;
-                    Archivo::create(['nombre_archivo'=>$file->getClientOriginalName(),'ruta'=>$path,
+                    Archivo::create(['nombre_archivo'=>$file->getClientOriginalName(),'ruta'=>$path,'disco'=>config('filesystems.default'),
                         'tipo_archivo'=>$file->getMimeType(),'incidencia_id'=>$incident->id_incidencia]);
                 }
                 $this->audit->record($r,'adjuntar_fotos','incidencia',$incident->id_incidencia,null,['cantidad'=>count($paths)]);
