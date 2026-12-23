@@ -14,7 +14,9 @@ class UsuarioController extends Controller
 {
     public function index(Request $request)
     {
+        $request->validate(['eliminados'=>'sometimes|boolean']);
         $query = User::with('role','comunidad','proveedor','unidad');
+        if ($request->boolean('eliminados')) $query->onlyTrashed();
         if (!AccessScope::isSuper($request->user())) $query->where('comunidad_id',$request->user()->comunidad_id);
         return $query->orderBy('nombre')->paginate(20);
     }
@@ -100,6 +102,51 @@ class UsuarioController extends Controller
             $audit->record($request,isset($data['password_hash']) ? 'restablecer_password' : 'actualizar','usuario',$locked->id_usuario,$before,$locked->toArray());
             $mail = $this->sendAccess($request,$locked,$emails);
             return [...$locked->load('role','comunidad','proveedor')->toArray(),'correo_acceso'=>$mail];
+        });
+    }
+
+    private function authorizeRemoval(Request $request, User $user): void
+    {
+        abort_if($user->id_usuario === $request->user()->id_usuario || $user->role?->nombre === 'superadministrador',403,'No podés eliminar tu propia cuenta ni una cuenta de superadministrador.');
+        if (!AccessScope::isSuper($request->user())) {
+            AccessScope::community($request->user(),$user->comunidad_id,true);
+            abort_unless($user->role?->nombre === 'vecino',403,'Solo podés eliminar o restaurar vecinos de tu comunidad.');
+        }
+    }
+
+    public function destroy(Request $request, User $usuario, AuditService $audit)
+    {
+        return DB::transaction(function () use ($request,$usuario,$audit) {
+            $locked = User::whereKey($usuario->id_usuario)->lockForUpdate()->firstOrFail();
+            $this->authorizeRemoval($request,$locked);
+            if ($locked->comunidad_id) {
+                $community = \App\Models\Comunidad::whereKey($locked->comunidad_id)->lockForUpdate()->firstOrFail();
+                if ($community->activa && $locked->role?->nombre === 'administrador') {
+                    abort_unless(User::where('comunidad_id',$community->id_comunidad)->where('activo',true)
+                        ->whereKeyNot($locked->id_usuario)->whereHas('role',fn ($q)=>$q->where('nombre','administrador'))->exists(),
+                        422,'Asigná otro administrador activo al edificio antes de eliminar esta cuenta.');
+                }
+            }
+            $before = $locked->toArray();
+            Password::broker()->deleteToken($locked);
+            $locked->tokens()->delete();
+            $locked->update(['activo'=>false,'credencial_version'=>(string) Str::uuid()]);
+            $locked->delete();
+            $audit->record($request,'eliminar','usuario',$locked->id_usuario,$before,$locked->toArray());
+            return ['message'=>'Usuario eliminado del listado. Se conservaron sus incidencias, pagos y auditoría.'];
+        });
+    }
+
+    public function restore(Request $request, User $usuario, AuditService $audit)
+    {
+        return DB::transaction(function () use ($request,$usuario,$audit) {
+            $locked = User::withTrashed()->whereKey($usuario->id_usuario)->lockForUpdate()->firstOrFail();
+            $this->authorizeRemoval($request,$locked);
+            abort_unless($locked->trashed(),422,'La cuenta no está eliminada.');
+            $before = $locked->toArray();
+            $locked->restore();
+            $audit->record($request,'restaurar','usuario',$locked->id_usuario,$before,$locked->toArray());
+            return ['message'=>'Usuario restaurado, todavía deshabilitado. Revisá sus datos y activalo cuando corresponda.'];
         });
     }
 }

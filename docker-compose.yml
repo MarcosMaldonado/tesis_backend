@@ -33,6 +33,8 @@ services:
         required: false
       - path: ./.env.adamspay.local
         required: false
+      - path: ./.env.twilio.local
+        required: false
       - path: ./.env.aws-s3.local
         required: false
     environment: {RUN_MIGRATIONS: "true"}
@@ -54,6 +56,8 @@ services:
         required: false
       - path: ./.env.adamspay.local
         required: false
+      - path: ./.env.twilio.local
+        required: false
       - path: ./.env.aws-s3.local
         required: false
     volumes: ["./:/var/www/html", "backend_vendor:/var/www/html/vendor"]
@@ -67,6 +71,8 @@ services:
       - path: ./.env.sendgrid.local
         required: false
       - path: ./.env.adamspay.local
+        required: false
+      - path: ./.env.twilio.local
         required: false
       - path: ./.env.aws-s3.local
         required: false

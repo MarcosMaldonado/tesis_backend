@@ -14,19 +14,21 @@ class ReporteController extends Controller
     private function report(Request $request): array
     {
         $filters = $request->validate([
-            'mes'=>'nullable|integer|between:1,12','anio'=>'nullable|integer|between:2000,2100',
+            'mes'=>['nullable',Rule::when($request->input('mes') !== 'todos',['integer','between:1,12'])],
+            'anio'=>'nullable|integer|between:2000,2100',
             'comunidad_id'=>'nullable|integer','estado'=>['nullable',Rule::in(IncidentWorkflow::STATES)],
             'prioridad'=>['nullable',Rule::in(['baja','media','alta','urgente'])],'page'=>'nullable|integer|min:1',
         ]);
         $zone = 'America/Asuncion';
-        $month = (int) ($filters['mes'] ?? now($zone)->month);
+        $month = ($filters['mes'] ?? null) === 'todos' ? null : (int) ($filters['mes'] ?? now($zone)->month);
         $year = (int) ($filters['anio'] ?? now($zone)->year);
-        $start = CarbonImmutable::create($year,$month,1,0,0,0,$zone);
+        $start = CarbonImmutable::create($year,$month ?? 1,1,0,0,0,$zone);
+        $end = $month === null ? $start->addYear() : $start->addMonth();
         $community = null;
         if (!empty($filters['comunidad_id'])) $community = AccessScope::community($request->user(),(int) $filters['comunidad_id']);
         elseif (!AccessScope::isSuper($request->user())) $community = $request->user()->comunidad;
         $query = AccessScope::incidents($request->user())
-            ->where('fecha_creacion','>=',$start->utc())->where('fecha_creacion','<',$start->addMonth()->utc());
+            ->where('fecha_creacion','>=',$start->utc())->where('fecha_creacion','<',$end->utc());
         if ($community) $query->where('comunidad_id',$community->id_comunidad);
         if (!empty($filters['estado'])) $query->where('estado_actual',$filters['estado']);
         if (!empty($filters['prioridad'])) $query->where('prioridad',$filters['prioridad']);
@@ -72,7 +74,7 @@ class ReporteController extends Controller
         abort_if($report['resumen']['total'] > 2000,422,'El PDF admite hasta 2000 incidencias. Acotá los filtros.');
         $items = $this->details($query)->get();
         $response = Pdf::loadView('reportes.mensual',['report'=>$report,'items'=>$items])
-            ->setPaper('a4','landscape')->download('informe-'.$report['periodo']['anio'].'-'.str_pad($report['periodo']['mes'],2,'0',STR_PAD_LEFT).'.pdf');
+            ->setPaper('a4','landscape')->download('informe-'.$report['periodo']['anio'].'-'.($report['periodo']['mes'] === null ? 'todos-los-meses' : str_pad($report['periodo']['mes'],2,'0',STR_PAD_LEFT)).'.pdf');
         $audit->record($request,'descargar_informe','comunidad',$report['comunidad']['id_comunidad'],null,[
             'comunidad_id'=>$report['comunidad']['id_comunidad'],'periodo'=>$report['periodo'],'cantidad'=>$items->count(),
         ]);

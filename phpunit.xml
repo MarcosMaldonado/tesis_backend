@@ -29,6 +29,9 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="SENDGRID_ENABLED" value="false" force="true"/>
         <env name="SENDGRID_API_KEY" value="" force="true"/>
+        <env name="TWILIO_WHATSAPP_ENABLED" value="false" force="true"/>
+        <env name="TWILIO_AUTH_TOKEN" value="" force="true"/>
+        <env name="TWILIO_ACCOUNT_SID" value="" force="true"/>
         <env name="ADAMSPAY_SANDBOX_ENABLED" value="false" force="true"/>
         <env name="ADAMSPAY_SANDBOX_API_KEY" value="" force="true"/>
         <env name="ADAMSPAY_SANDBOX_APP_SECRET" value="" force="true"/>

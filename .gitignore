@@ -5,6 +5,7 @@
 .env.production
 .env.sendgrid.local
 .env.adamspay.local
+.env.twilio.local
 .env.aws-s3.local
 .cloudflare-tunnel-token
 cloudflare-tunnel-token.txt

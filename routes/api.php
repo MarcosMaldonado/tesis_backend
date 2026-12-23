@@ -38,7 +38,8 @@ Route::middleware(['auth:sanctum','active'])->group(function () {
         Route::get('proveedores/{proveedor}',[ProveedorController::class,'show'])->withTrashed();
         Route::patch('proveedores/{proveedor}/restaurar',[ProveedorController::class,'restore'])->withTrashed();
         Route::apiResource('proveedores',ProveedorController::class)->except('show')->parameters(['proveedores'=>'proveedor']);
-        Route::apiResource('usuarios',UsuarioController::class)->only(['index','store','update'])->parameters(['usuarios'=>'usuario']);
+        Route::patch('usuarios/{usuario}/restaurar',[UsuarioController::class,'restore'])->withTrashed();
+        Route::apiResource('usuarios',UsuarioController::class)->only(['index','store','update','destroy'])->parameters(['usuarios'=>'usuario']);
         Route::apiResource('invitaciones',InvitacionController::class)->only(['index','store','destroy'])->parameters(['invitaciones'=>'invitacion']);
         Route::patch('invitaciones/{invitacion}/revocar',[InvitacionController::class,'revoke']);
         Route::get('reportes/mensual',[ReporteController::class,'mensual'])->middleware('throttle:10,1');

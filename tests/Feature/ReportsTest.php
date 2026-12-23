@@ -50,4 +50,42 @@ class ReportsTest extends TestCase
         Sanctum::actingAs(User::where('email','super@gestionincidencias.test')->firstOrFail());
         $this->getJson('/api/reportes/resumen?mes=9&anio=2026&comunidad_id='.$admin->comunidad_id)->assertOk()->assertJsonPath('resumen.total',1);
     }
+
+    public function test_all_months_uses_the_selected_year_local_boundaries_and_community_permissions(): void
+    {
+        $neighbor = User::where('email','vecino@gestionincidencias.test')->firstOrFail();
+        $other = Comunidad::create(['nombre'=>'Ajena anual','direccion'=>'Otra','ciudad'=>'Asunción']);
+        foreach (['2030-01-01 02:59:59','2030-01-01 03:00:00','2030-06-01 12:00:00','2031-01-01 02:59:59','2031-01-01 03:00:00'] as $date) {
+            Incidencia::create(['titulo'=>'Límite anual','descripcion'=>'Anual','vecino_id'=>$neighbor->id_usuario,
+                'comunidad_id'=>$neighbor->comunidad_id,'fecha_creacion'=>$date,'prioridad'=>'alta']);
+        }
+        Incidencia::create(['titulo'=>'Otra prioridad','descripcion'=>'Anual','vecino_id'=>$neighbor->id_usuario,
+            'comunidad_id'=>$neighbor->comunidad_id,'fecha_creacion'=>'2030-06-01 12:00:00','prioridad'=>'baja']);
+        Incidencia::create(['titulo'=>'Fuera del edificio','descripcion'=>'Ajena','vecino_id'=>$neighbor->id_usuario,
+            'comunidad_id'=>$other->id_comunidad,'fecha_creacion'=>'2030-06-01 12:00:00','prioridad'=>'alta']);
+        Sanctum::actingAs(User::where('email','admin@gestionincidencias.test')->firstOrFail());
+        $this->getJson('/api/reportes/resumen?mes=todos&anio=2030&prioridad=alta')->assertOk()
+            ->assertJsonPath('periodo.mes',null)->assertJsonPath('periodo.anio',2030)
+            ->assertJsonPath('resumen.total',3)->assertDontSee('Fuera del edificio');
+        $this->getJson('/api/reportes/resumen?mes=6&anio=2030&prioridad=alta')->assertOk()->assertJsonPath('resumen.total',1);
+        $this->getJson('/api/reportes/resumen?mes=todos&anio=2030&comunidad_id='.$other->id_comunidad)->assertForbidden();
+        $this->getJson('/api/reportes/mensual?mes=todos&anio=2030')->assertOk()
+            ->assertHeader('Content-Type','application/pdf')->assertDownload('informe-2030-todos-los-meses.pdf');
+        $this->assertDatabaseHas('bitacora_auditorias',['accion'=>'descargar_informe']);
+        Sanctum::actingAs(User::where('email','super@gestionincidencias.test')->firstOrFail());
+        $this->getJson('/api/reportes/resumen?mes=todos&anio=2030&prioridad=alta')->assertOk()->assertJsonPath('resumen.total',4);
+        foreach (['0','13','all','-1'] as $invalid) $this->getJson('/api/reportes/resumen?mes='.$invalid)->assertUnprocessable();
+    }
+
+    public function test_all_months_keeps_pagination_and_default_month_is_unchanged(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2030-08-15 12:00:00','America/Asuncion'));
+        $admin = User::where('email','admin@gestionincidencias.test')->firstOrFail();
+        for ($i=0;$i<22;$i++) Incidencia::create(['titulo'=>'Anual '.$i,'descripcion'=>'Período','vecino_id'=>$admin->id_usuario,
+            'comunidad_id'=>$admin->comunidad_id,'fecha_creacion'=>'2030-02-01 12:00:00']);
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/reportes/resumen?mes=todos&anio=2030')->assertOk()->assertJsonPath('resumen.total',22)->assertJsonCount(20,'incidencias.data');
+        $this->getJson('/api/reportes/resumen?mes=todos&anio=2030&page=2')->assertOk()->assertJsonCount(2,'incidencias.data');
+        $this->getJson('/api/reportes/resumen')->assertOk()->assertJsonPath('periodo.mes',8)->assertJsonPath('resumen.total',0);
+    }
 }

@@ -31,6 +31,14 @@ class SendEmail implements ShouldQueue
             return;
         }
         $content = $delivery->contenido;
+        if (isset($content['incidente_usuario_id'])) {
+            $user = User::find($content['incidente_usuario_id']);
+            if (!AccountEmails::eligible($user) || $user->email !== $delivery->destinatario
+                || !\App\Services\AccessScope::incidents($user)->whereKey($content['incidencia_id'])->exists()) {
+                $delivery->update(['estado'=>'cancelado']);
+                return;
+            }
+        }
         if (isset($content['recuperacion_usuario_id']) || isset($content['verificacion_usuario_id'])) {
             $user = User::find($content['recuperacion_usuario_id'] ?? $content['verificacion_usuario_id']);
             $valid = AccountEmails::eligible($user) && $user->email === $delivery->destinatario;

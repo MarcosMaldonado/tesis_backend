@@ -12,7 +12,7 @@ table.details{width:100%;border-collapse:collapse}thead{display:table-header-gro
 $labels=['pendiente'=>'Pendiente','asignado'=>'Asignado','en_proceso'=>'En proceso','requiere_repuesto'=>'Requiere repuesto','resuelto'=>'Resuelto','cerrado'=>'Cerrado','baja'=>'Baja','media'=>'Media','alta'=>'Alta','urgente'=>'Urgente'];
 $summary=$report['resumen']; $period=$report['periodo'];
 @endphp
-<h1>{{ config('app.name') }}</h1><h2>Informe mensual · {{ str_pad($period['mes'],2,'0',STR_PAD_LEFT) }}/{{ $period['anio'] }}</h2>
+<h1>{{ config('app.name') }}</h1><h2>{{ $period['mes'] === null ? 'Informe anual · Todos los meses de '.$period['anio'] : 'Informe mensual · '.str_pad($period['mes'],2,'0',STR_PAD_LEFT).'/'.$period['anio'] }}</h2>
 <p>{{ $report['comunidad']['nombre'] }}<br><span class="muted">Estado: {{ $labels[$report['filtros']['estado']] ?? 'Todos' }} · Prioridad: {{ $labels[$report['filtros']['prioridad']] ?? 'Todas' }} · Zona horaria: {{ $period['zona_horaria'] }}</span></p>
 <table class="summary"><tr><td>Reportadas en el período<strong>{{ $summary['total'] }}</strong></td><td>Abiertas actualmente<strong>{{ $summary['abiertas'] }}</strong></td><td>Resueltas / cerradas<strong>{{ $summary['resueltas'] }}</strong></td><td>Promedio de resolución<strong>{{ $summary['tiempo_promedio_horas'] === null ? 'Sin datos' : $summary['tiempo_promedio_horas'].' h' }}</strong></td></tr></table>
 <p><strong>Estados:</strong> @foreach($summary['por_estado'] as $row){{ $labels[$row->estado_actual] ?? $row->estado_actual }}: {{ $row->total }}{{ !$loop->last ? ' · ' : '' }}@endforeach<br>
@@ -22,5 +22,5 @@ $summary=$report['resumen']; $period=$report['periodo'];
 <table class="details"><thead><tr><th># / reporte</th><th>Edificio</th><th>Reportante</th><th>Estado / prioridad</th><th>Proveedor</th><th>Creación / resolución</th></tr></thead><tbody>
 @forelse($items as $item)<tr><td><strong>#{{ $item->id_incidencia }} · {{ $item->titulo }}</strong></td><td>{{ $item->comunidad?->nombre }}</td><td>{{ $item->vecino?->nombre ?? 'No disponible' }}</td><td>{{ $labels[$item->estado_actual] ?? $item->estado_actual }}<br>{{ $labels[$item->prioridad] ?? $item->prioridad }}</td><td>{{ $item->proveedor?->nombre_completo ?? 'Sin asignar' }}</td><td>{{ $item->fecha_creacion->timezone($period['zona_horaria'])->format('d/m/Y H:i') }}<br>{{ $item->fecha_resolucion?->timezone($period['zona_horaria'])->format('d/m/Y H:i') ?? 'Sin resolución' }}</td></tr>
 @empty<tr><td colspan="6">Sin incidencias para el período y filtros seleccionados.</td></tr>@endforelse
-</tbody></table><p class="footer">Generado el {{ \Carbon\Carbon::parse($report['generado_en'])->timezone($period['zona_horaria'])->format('d/m/Y H:i') }}. Incluye incidencias creadas en el mes, con su estado al generar el informe. Uso administrativo autorizado.</p>
+</tbody></table><p class="footer">Generado el {{ \Carbon\Carbon::parse($report['generado_en'])->timezone($period['zona_horaria'])->format('d/m/Y H:i') }}. Incluye incidencias creadas en el período seleccionado, con su estado al generar el informe. Uso administrativo autorizado.</p>
 </body></html>

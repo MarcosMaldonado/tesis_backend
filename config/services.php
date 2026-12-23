@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'twilio_trial' => [
+        'enabled'=>(bool) env('TWILIO_WHATSAPP_ENABLED',false),
+        'account_sid'=>env('TWILIO_ACCOUNT_SID'),
+        'auth_token'=>env('TWILIO_AUTH_TOKEN'),
+        'from'=>env('TWILIO_WHATSAPP_FROM'),
+        'to'=>env('TWILIO_WHATSAPP_TEST_TO'),
+        'content_sid'=>env('TWILIO_WHATSAPP_CONTENT_SID'),
+        'consent'=>(bool) env('TWILIO_WHATSAPP_TEST_CONSENT',false),
+        'events_enabled'=>(bool) env('TWILIO_WHATSAPP_EVENTS_ENABLED',false),
+        'user_id'=>env('TWILIO_WHATSAPP_TEST_USER_ID'),
+    ],
     'sendgrid' => [
         'enabled' => (bool) env('SENDGRID_ENABLED', false),
         'api_key' => env('SENDGRID_API_KEY'),
